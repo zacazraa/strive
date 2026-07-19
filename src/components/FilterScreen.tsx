@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Depth, Filters, TravelRange } from "../types";
 import { DESIRES, TRAVEL_RANGES } from "../data/filters";
-import { searchAirports, type Airport } from "../engine/airports";
+import { resolveStoredAirport, searchAirports, type Airport } from "../engine/airports";
 import { getRangeAvailability } from "../engine/kb";
 import { SiteFooter } from "./SiteFooter";
 
@@ -68,7 +68,44 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
   const [previewRange, setPreviewRange] = useState<TravelRange | null>(null);
   const airportInputRef = useRef<HTMLInputElement>(null);
   const airportSearchToken = useRef(0);
+  const initialStoredOrigin = useRef(f.origin);
+  const storedOriginAttempted = useRef(false);
+  const restoringStoredAirport = useRef(false);
   const set = (patch: Partial<Filters>) => onChange((current) => ({ ...current, ...patch }));
+
+  useEffect(() => {
+    if (step !== 2 || storedOriginAttempted.current) return;
+    storedOriginAttempted.current = true;
+    const storedOrigin = initialStoredOrigin.current.trim();
+    if (!storedOrigin) return;
+
+    const token = ++airportSearchToken.current;
+    restoringStoredAirport.current = true;
+    setCheckingAirport(true);
+    resolveStoredAirport(storedOrigin).then(async (airport) => {
+      if (airportSearchToken.current !== token) return;
+      restoringStoredAirport.current = false;
+      if (!airport) {
+        set({ origin: "", travelRange: null });
+        setAvailability(null);
+        setCheckingAirport(false);
+        return;
+      }
+
+      setResolvedAirport(airport);
+      set({ origin: airport.iata, travelRange: null });
+      const counts = await getRangeAvailability({ ...f, origin: airport.iata, travelRange: null });
+      if (airportSearchToken.current !== token) return;
+      setAvailability(counts);
+      setCheckingAirport(false);
+    }).catch(() => {
+      if (airportSearchToken.current !== token) return;
+      restoringStoredAirport.current = false;
+      set({ origin: "", travelRange: null });
+      setAvailability(null);
+      setCheckingAirport(false);
+    });
+  }, [step]);
 
   useEffect(() => {
     if (step !== 2) {
@@ -80,6 +117,7 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
       setAirportSuggestions([]);
       return;
     }
+    if (restoringStoredAirport.current) return;
     if (!f.origin.trim()) {
       setAirportSuggestions([]);
       setCheckingAirport(false);

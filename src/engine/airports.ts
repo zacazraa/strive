@@ -96,6 +96,15 @@ export async function resolveAirport(text: string): Promise<Airport | null> {
   return byName ?? null;
 }
 
+/** Restores only the canonical IATA value written after an airport selection.
+    Unfinished free text must not come back as if it were a verified airport. */
+export async function resolveStoredAirport(text: string): Promise<Airport | null> {
+  const iata = text.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(iata)) return null;
+  const airport = await resolveAirport(iata);
+  return airport?.iata === iata ? airport : null;
+}
+
 /** Ranked airport suggestions for the chooser combobox. Supports IATA codes,
     airport names, cities, countries, and the broad location aliases accepted
     by resolveAirport. */
