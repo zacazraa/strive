@@ -1,8 +1,10 @@
 import type {
   AdventureExtremeRecommendationProfile,
   DiscoveredPlace,
+  ExtremeDifficulty,
   ExtremeDuration,
   ExtremeRefinements,
+  ExtremeRemotenessFilter,
 } from "../types";
 import { compareRankedPlaces, diversifyTopResults } from "./ranking";
 
@@ -10,6 +12,16 @@ export const EXTREME_DURATION_OPTIONS = [
   { id: "day-hike", label: "Day hike" },
   { id: "multi-day", label: "Multi-day" },
 ] as const;
+
+export const EXTREME_DIFFICULTY_OPTIONS = [
+  { id: "Hard", label: "Hard" },
+  { id: "Expert", label: "Expert" },
+] as const satisfies readonly { id: ExtremeDifficulty; label: string }[];
+
+export const EXTREME_REMOTENESS_OPTIONS = [
+  { id: "high", label: "High" },
+  { id: "extreme", label: "Extreme" },
+] as const satisfies readonly { id: ExtremeRemotenessFilter; label: string }[];
 
 export function emptyExtremeRefinements(): ExtremeRefinements {
   return { durations: [], difficulties: [], remoteness: [] };

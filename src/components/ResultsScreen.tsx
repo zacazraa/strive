@@ -2,9 +2,7 @@ import { useMemo, useState } from "react";
 import type {
   DiscoveredPlace,
   EstablishedRefinements,
-  ExtremeDifficulty,
   ExtremeRefinements,
-  ExtremeRemotenessFilter,
   Filters,
   HiddenRefinements,
   HistoryRefinements,
@@ -15,7 +13,9 @@ import { describeFilters } from "../engine/format";
 import {
   activeExtremeGroups,
   emptyExtremeRefinements,
+  EXTREME_DIFFICULTY_OPTIONS,
   EXTREME_DURATION_OPTIONS,
+  EXTREME_REMOTENESS_OPTIONS,
   hasExtremeRefinements,
   rankExtremePlaces,
 } from "../engine/recommendation";
@@ -246,14 +246,8 @@ export function ResultsScreen({
           </div>
           <div className="refinement-groups">
             <RefinementGroup title="Duration" options={EXTREME_DURATION_OPTIONS} selected={extremeRefinements.durations} onToggle={(value) => extremeHistory.toggle("durations", value)} />
-            <RefinementGroup title="Difficulty" options={([
-              { id: "Hard", label: "Hard" },
-              { id: "Expert", label: "Expert" },
-            ] satisfies { id: ExtremeDifficulty; label: string }[])} selected={extremeRefinements.difficulties} onToggle={(value) => extremeHistory.toggle("difficulties", value)} />
-            <RefinementGroup title="Remoteness" options={([
-              { id: "high", label: "High" },
-              { id: "extreme", label: "Extreme" },
-            ] satisfies { id: ExtremeRemotenessFilter; label: string }[])} selected={extremeRefinements.remoteness} onToggle={(value) => extremeHistory.toggle("remoteness", value)} />
+            <RefinementGroup title="Difficulty" options={EXTREME_DIFFICULTY_OPTIONS} selected={extremeRefinements.difficulties} onToggle={(value) => extremeHistory.toggle("difficulties", value)} />
+            <RefinementGroup title="Remoteness" options={EXTREME_REMOTENESS_OPTIONS} selected={extremeRefinements.remoteness} onToggle={(value) => extremeHistory.toggle("remoteness", value)} />
           </div>
           {hasExtremeRefinements(extremeRefinements) && <button className="clear-refinements" onClick={extremeHistory.clear}>Clear refinements</button>}
         </section>

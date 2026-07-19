@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyExtremeRefinements, rankExtremePlaces } from "../src/engine/recommendation";
+import {
+  emptyExtremeRefinements,
+  EXTREME_DIFFICULTY_OPTIONS,
+  EXTREME_REMOTENESS_OPTIONS,
+  rankExtremePlaces,
+} from "../src/engine/recommendation";
 import type {
   AdventureExtremeRecommendationProfile,
   DiscoveredPlace,
@@ -57,6 +62,11 @@ function place(name: string, overrides: Partial<AdventureExtremeRecommendationPr
     },
   };
 }
+
+test("Extreme exposes the canonical difficulty and remoteness options", () => {
+  assert.deepEqual(EXTREME_DIFFICULTY_OPTIONS.map(({ id }) => id), ["Hard", "Expert"]);
+  assert.deepEqual(EXTREME_REMOTENESS_OPTIONS.map(({ id }) => id), ["high", "extreme"]);
+});
 
 test("duration separates day hikes and multi-day hikes with within-group OR", () => {
   const places = [

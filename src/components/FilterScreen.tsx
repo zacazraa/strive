@@ -21,23 +21,23 @@ const DESIRE_IMAGES = {
 };
 
 const DESIRE_CONTEXT = [
-  { label: "Adventure", blurb: "Effort | Remote | Beautiful" },
-  { label: "Peace", blurb: "Slow | Quiet | Restorative" },
-  { label: "Culture", blurb: "Lived-in | Historic | Alive" },
+  { id: "meaning", blurb: "Effort | Remote | Beautiful" },
+  { id: "peace", blurb: "Slow | Quiet | Restorative" },
+  { id: "perspective", blurb: "Lived-in | Historic | Alive" },
 ];
 
-const DEPTH_CONTEXT: Record<NonNullable<Filters["desire"]>, { id: Depth; label: string; context: string }[]> = {
+const DEPTH_CONTEXT: Record<NonNullable<Filters["desire"]>, { id: Depth; context: string }[]> = {
   meaning: [
-    { id: "meaning-extreme", label: "Extreme", context: "Explore the most intense hikes and remote places the world has to offer." },
-    { id: "meaning-moderate", label: "Standard", context: "Find rewarding hikes and wild landscapes with a softer landing." },
+    { id: "meaning-extreme", context: "Explore the most intense hikes and remote places the world has to offer." },
+    { id: "meaning-moderate", context: "Find rewarding hikes and wild landscapes with a softer landing." },
   ],
   peace: [
-    { id: "peace-disappear", label: "Hidden gems", context: "Disappear into secluded places shaped by silence, space and a slower rhythm." },
-    { id: "peace-exhale", label: "Established", context: "Slow down in peaceful places with comfort, connection and room to breathe." },
+    { id: "peace-disappear", context: "Disappear into secluded places shaped by silence, space and a slower rhythm." },
+    { id: "peace-exhale", context: "Slow down in peaceful places with comfort, connection and room to breathe." },
   ],
   perspective: [
-    { id: "perspective-culture", label: "Culture & history", context: "Step into places where history, art and local tradition still shape daily life." },
-    { id: "perspective-nightlife", label: "Nightlife", context: "Experience places that come alive through music, bars and nights that run late." },
+    { id: "perspective-culture", context: "Step into places where history, art and local tradition still shape daily life." },
+    { id: "perspective-nightlife", context: "Experience places that come alive through music, bars and nights that run late." },
   ],
 };
 
@@ -211,7 +211,7 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
             image={DESIRE_IMAGES[choice.id]} onClick={() => chooseDesire(choice.id)} />)}
         </div>
         <div className="desire-context-rail">
-          {DESIRE_CONTEXT.map((choice) => <section key={choice.label}>
+          {DESIRE_CONTEXT.map((choice) => <section key={choice.id}>
             <p className="desire-context-blurb">{choice.blurb}</p>
           </section>)}
         </div>
@@ -228,7 +228,7 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
       </div>
       <JourneyTrail desire={f.desire} />
       <div className="image-choice-wall depth-wall count-2">
-        {DEPTH_CONTEXT[f.desire].map((choice) => <ImageChoice key={choice.id} label={choice.label} image={DEPTH_IMAGES[choice.id]}
+        {DEPTH_CONTEXT[f.desire].map((choice) => <ImageChoice key={choice.id} label={DEPTH_LABELS[choice.id]} image={DEPTH_IMAGES[choice.id]}
           context={choice.context} onClick={() => chooseDepth(choice.id)} />)}
       </div>
       <div className="desire-context-rail depth-context-rail">
