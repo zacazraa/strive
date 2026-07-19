@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import type {
   DiscoveredPlace,
   Filters,
@@ -189,88 +190,87 @@ export function ResultsScreen({
       </div>}
 
       {isExtreme && search.found.length > 0 && (
-        <section className="extreme-refinements" aria-labelledby="refine-extreme-title">
-          <div className="extreme-refinements-heading">
-            <h2 id="refine-extreme-title">Narrow down your adventure.</h2>
-            <p className="refinement-count" aria-live="polite"><strong>{ranked.length}</strong> {ranked.length === 1 ? "place" : "places"} match</p>
-          </div>
-          <div className="refinement-groups">
+        <RefinementPanel
+          titleId="refine-extreme-title"
+          title="Narrow down your adventure."
+          resultCount={ranked.length}
+          hasActiveRefinements={hasExtremeRefinements(extremeRefinements)}
+          onClear={extremeHistory.clear}
+        >
             <RefinementGroup title="Duration" options={EXTREME_DURATION_OPTIONS} selected={extremeRefinements.durations} onToggle={(value) => extremeHistory.toggle("durations", value)} />
             <RefinementGroup title="Difficulty" options={EXTREME_DIFFICULTY_OPTIONS} selected={extremeRefinements.difficulties} onToggle={(value) => extremeHistory.toggle("difficulties", value)} />
             <RefinementGroup title="Remoteness" options={EXTREME_REMOTENESS_OPTIONS} selected={extremeRefinements.remoteness} onToggle={(value) => extremeHistory.toggle("remoteness", value)} />
-          </div>
-          {hasExtremeRefinements(extremeRefinements) && <button className="clear-refinements" onClick={extremeHistory.clear}>Clear refinements</button>}
-        </section>
+        </RefinementPanel>
       )}
 
       {isStandard && search.found.length > 0 && (
-        <section className="extreme-refinements" aria-labelledby="refine-standard-title">
-          <div className="extreme-refinements-heading">
-            <h2 id="refine-standard-title">Narrow down your adventure.</h2>
-            <p className="refinement-count" aria-live="polite"><strong>{ranked.length}</strong> {ranked.length === 1 ? "place" : "places"} match</p>
-          </div>
-          <div className="refinement-groups standard-refinement-groups">
+        <RefinementPanel
+          titleId="refine-standard-title"
+          title="Narrow down your adventure."
+          resultCount={ranked.length}
+          compactGroups
+          hasActiveRefinements={hasStandardRefinements(standardRefinements)}
+          onClear={standardHistory.clear}
+        >
             <RefinementGroup title="Duration" options={STANDARD_DURATION_OPTIONS} selected={standardRefinements.durations} onToggle={(value) => standardHistory.toggle("durations", value)} />
             <RefinementGroup title="Remoteness" options={STANDARD_REMOTENESS_OPTIONS} selected={standardRefinements.remoteness} onToggle={(value) => standardHistory.toggle("remoteness", value)} />
-          </div>
-          {hasStandardRefinements(standardRefinements) && <button className="clear-refinements" onClick={standardHistory.clear}>Clear refinements</button>}
-        </section>
+        </RefinementPanel>
       )}
 
       {isHidden && search.found.length > 0 && (
-        <section className="extreme-refinements" aria-labelledby="refine-hidden-title">
-          <div className="extreme-refinements-heading">
-            <h2 id="refine-hidden-title">Narrow down your peace.</h2>
-            <p className="refinement-count" aria-live="polite"><strong>{ranked.length}</strong> {ranked.length === 1 ? "place" : "places"} match</p>
-          </div>
-          <div className="refinement-groups standard-refinement-groups">
+        <RefinementPanel
+          titleId="refine-hidden-title"
+          title="Narrow down your peace."
+          resultCount={ranked.length}
+          compactGroups
+          hasActiveRefinements={hasHiddenRefinements(hiddenRefinements)}
+          onClear={hiddenHistory.clear}
+        >
             <RefinementGroup title="Access" options={HIDDEN_ACCESS_OPTIONS} selected={hiddenRefinements.access} onToggle={(value) => hiddenHistory.toggle("access", value)} />
             <RefinementGroup title="Seclusion" options={HIDDEN_SECLUSION_OPTIONS} selected={hiddenRefinements.seclusion} onToggle={(value) => hiddenHistory.toggle("seclusion", value)} />
-          </div>
-          {hasHiddenRefinements(hiddenRefinements) && <button className="clear-refinements" onClick={hiddenHistory.clear}>Clear refinements</button>}
-        </section>
+        </RefinementPanel>
       )}
 
       {isEstablished && search.found.length > 0 && (
-        <section className="extreme-refinements" aria-labelledby="refine-established-title">
-          <div className="extreme-refinements-heading">
-            <h2 id="refine-established-title">Narrow down your peace.</h2>
-            <p className="refinement-count" aria-live="polite"><strong>{ranked.length}</strong> {ranked.length === 1 ? "place" : "places"} match</p>
-          </div>
-          <div className="refinement-groups standard-refinement-groups">
+        <RefinementPanel
+          titleId="refine-established-title"
+          title="Narrow down your peace."
+          resultCount={ranked.length}
+          compactGroups
+          hasActiveRefinements={hasEstablishedRefinements(establishedRefinements)}
+          onClear={establishedHistory.clear}
+        >
             <RefinementGroup title="Access" options={ESTABLISHED_ACCESS_OPTIONS} selected={establishedRefinements.access} onToggle={(value) => establishedHistory.toggle("access", value)} />
             <RefinementGroup title="Popularity" options={ESTABLISHED_POPULARITY_OPTIONS} selected={establishedRefinements.popularity} onToggle={(value) => establishedHistory.toggle("popularity", value)} />
-          </div>
-          {hasEstablishedRefinements(establishedRefinements) && <button className="clear-refinements" onClick={establishedHistory.clear}>Clear refinements</button>}
-        </section>
+        </RefinementPanel>
       )}
 
       {isHistory && search.found.length > 0 && (
-        <section className="extreme-refinements" aria-labelledby="refine-history-title">
-          <div className="extreme-refinements-heading">
-            <h2 id="refine-history-title">Narrow down your history.</h2>
-            <p className="refinement-count" aria-live="polite"><strong>{ranked.length}</strong> {ranked.length === 1 ? "place" : "places"} match</p>
-          </div>
-          <div className="refinement-groups standard-refinement-groups">
+        <RefinementPanel
+          titleId="refine-history-title"
+          title="Narrow down your history."
+          resultCount={ranked.length}
+          compactGroups
+          hasActiveRefinements={hasHistoryRefinements(historyRefinements)}
+          onClear={historyHistory.clear}
+        >
             <RefinementGroup title="Setting" options={HISTORY_SETTING_OPTIONS} selected={historyRefinements.settings} onToggle={(value) => historyHistory.toggle("settings", value)} />
             <RefinementGroup title="Historical focus" options={HISTORY_FOCUS_OPTIONS} selected={historyRefinements.focuses} onToggle={(value) => historyHistory.toggle("focuses", value)} />
-          </div>
-          {hasHistoryRefinements(historyRefinements) && <button className="clear-refinements" onClick={historyHistory.clear}>Clear refinements</button>}
-        </section>
+        </RefinementPanel>
       )}
 
       {isNightlife && search.found.length > 0 && (
-        <section className="extreme-refinements" aria-labelledby="refine-nightlife-title">
-          <div className="extreme-refinements-heading">
-            <h2 id="refine-nightlife-title">Narrow down your night.</h2>
-            <p className="refinement-count" aria-live="polite"><strong>{ranked.length}</strong> {ranked.length === 1 ? "place" : "places"} match</p>
-          </div>
-          <div className="refinement-groups standard-refinement-groups">
+        <RefinementPanel
+          titleId="refine-nightlife-title"
+          title="Narrow down your night."
+          resultCount={ranked.length}
+          compactGroups
+          hasActiveRefinements={hasNightlifeRefinements(nightlifeRefinements)}
+          onClear={nightlifeHistory.clear}
+        >
             <RefinementGroup title="Night out" options={NIGHT_OUT_OPTIONS} selected={nightlifeRefinements.nightOut} onToggle={(value) => nightlifeHistory.toggle("nightOut", value)} />
             <RefinementGroup title="Area layout" options={NIGHTLIFE_LAYOUT_OPTIONS} selected={nightlifeRefinements.layouts} onToggle={(value) => nightlifeHistory.toggle("layouts", value)} />
-          </div>
-          {hasNightlifeRefinements(nightlifeRefinements) && <button className="clear-refinements" onClick={nightlifeHistory.clear}>Clear refinements</button>}
-        </section>
+        </RefinementPanel>
       )}
 
       {(isExtreme || isStandard || isHidden || isEstablished || isHistory || isNightlife) && search.found.length > 0 && ranked.length === 0 ? (
@@ -304,42 +304,7 @@ export function ResultsScreen({
         </div>
       )}
 
-      {isExtreme && ranked.length > visibleResults && (
-        <div className="show-more-results">
-          <p>Showing {visibleResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
-        </div>
-      )}
-
-      {isStandard && ranked.length > visibleResults && (
-        <div className="show-more-results">
-          <p>Showing {visibleResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
-        </div>
-      )}
-
-      {isHidden && ranked.length > visibleResults && (
-        <div className="show-more-results">
-          <p>Showing {visibleResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
-        </div>
-      )}
-
-      {isEstablished && ranked.length > visibleResults && (
-        <div className="show-more-results">
-          <p>Showing {visibleResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
-        </div>
-      )}
-
-      {isHistory && ranked.length > visibleResults && (
-        <div className="show-more-results">
-          <p>Showing {visibleResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
-        </div>
-      )}
-
-      {isNightlife && ranked.length > visibleResults && (
+      {hasRankedDepth && ranked.length > visibleResults && (
         <div className="show-more-results">
           <p>Showing {visibleResults} of {ranked.length}</p>
           <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
@@ -357,6 +322,37 @@ export function ResultsScreen({
         </>
       )}
     </main>
+  );
+}
+
+function RefinementPanel({
+  titleId,
+  title,
+  resultCount,
+  compactGroups = false,
+  hasActiveRefinements,
+  onClear,
+  children,
+}: {
+  titleId: string;
+  title: string;
+  resultCount: number;
+  compactGroups?: boolean;
+  hasActiveRefinements: boolean;
+  onClear: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className="extreme-refinements" aria-labelledby={titleId}>
+      <div className="extreme-refinements-heading">
+        <h2 id={titleId}>{title}</h2>
+        <p className="refinement-count" aria-live="polite"><strong>{resultCount}</strong> {resultCount === 1 ? "place" : "places"} match</p>
+      </div>
+      <div className={`refinement-groups${compactGroups ? " standard-refinement-groups" : ""}`}>
+        {children}
+      </div>
+      {hasActiveRefinements && <button className="clear-refinements" onClick={onClear}>Clear refinements</button>}
+    </section>
   );
 }
 
