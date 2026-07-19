@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Depth, Filters, TravelRange } from "../types";
-import { DESIRES, TRAVEL_RANGES } from "../data/filters";
+import { DEPTH_LABELS, DESIRES, DESIRE_LABELS, TRAVEL_RANGES } from "../data/filters";
 import { resolveStoredAirport, searchAirports, type Airport } from "../engine/airports";
 import { getRangeAvailability } from "../engine/kb";
 import { SiteFooter } from "./SiteFooter";
@@ -10,7 +10,6 @@ const DistanceGlobe = lazy(() => import("./DistanceGlobe").then((module) => ({ d
 interface Props {
   filters: Filters;
   onChange: (up: (f: Filters) => Filters) => void;
-  onReset: () => void;
   onHome: () => void;
   onGenerate: (filters?: Filters) => void;
 }
@@ -208,7 +207,7 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
         <div className="chooser-logo-band"><button className="logo-home-button" onClick={returnHome} aria-label="Go to homepage"><img src="/brand/strive-logo-cropped.png" alt="STRIVE" /></button></div>
         <div className="chooser-band"><h2>What do you strive for?</h2></div>
         <div className="image-choice-wall three-up" aria-label="Choose what you strive for">
-          {DESIRES.map((choice) => <ImageChoice key={choice.id} label={choice.id === "meaning" ? "Adventure" : choice.id === "perspective" ? "Culture" : choice.label}
+          {DESIRES.map((choice) => <ImageChoice key={choice.id} label={choice.label}
             image={DESIRE_IMAGES[choice.id]} onClick={() => chooseDesire(choice.id)} />)}
         </div>
         <div className="desire-context-rail">
@@ -303,16 +302,16 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
 }
 
 function JourneyTrail({ desire, depth }: { desire: Filters["desire"]; depth?: Filters["depth"] }) {
-  const desireLabel = desire === "meaning" ? "Adventure" : desire === "perspective" ? "Culture" : desire === "peace" ? "Peace" : "";
-  const depthLabel = depth ? Object.values(DEPTH_CONTEXT).flat().find((choice) => choice.id === depth)?.label : null;
+  const desireLabel = desire ? DESIRE_LABELS[desire] : "";
+  const depthLabel = depth ? DEPTH_LABELS[depth] : null;
   return <div className="journey-trail" aria-label="Your choices">{[desireLabel, depthLabel].filter(Boolean).map((item) => <span key={item}>{item}</span>)}</div>;
 }
 
-function ImageChoice({ label, secondary, image, context, disabled, onClick }: { label: string; secondary?: string; image: string; context?: string; disabled?: boolean; onClick: () => void }) {
+function ImageChoice({ label, image, context, disabled, onClick }: { label: string; image: string; context?: string; disabled?: boolean; onClick: () => void }) {
   return <button className="wall-card" onClick={onClick} disabled={disabled}>
     <img src={image} alt="" />
     <span className="wall-shade" />
-    <span className="wall-label"><strong>{label}</strong>{secondary && <small>{secondary}</small>}</span>
+    <span className="wall-label"><strong>{label}</strong></span>
     {context && <span className="mobile-card-context">{context}</span>}
   </button>;
 }

@@ -1,6 +1,5 @@
-// Nearest-airport lookup over a real, published reference dataset (OpenFlights,
-// public domain airport records) — not fabricated. Loaded lazily so the ~700KB
-// JSON never ships in the initial bundle; it's only needed when live search runs.
+// Real, published OpenFlights airport records, loaded lazily so the large JSON
+// dataset is fetched only when airport search or route calculation needs it.
 
 export interface Airport {
   iata: string;
@@ -42,39 +41,6 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
     Math.sin(dLat / 2) ** 2 +
     Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-export interface NearestAirport {
-  iata: string;
-  city: string;
-  country: string;
-  distanceKm: number;
-}
-
-/** Straight-line nearest airport to a coordinate — real coordinates, real distance math. */
-export async function nearestAirport(lat: number, lon: number): Promise<NearestAirport | null> {
-  const airports = await loadAirports();
-  let best: Airport | null = null;
-  let bestDist = Infinity;
-  for (const a of airports) {
-    const d = haversineKm(lat, lon, a.lat, a.lon);
-    if (d < bestDist) {
-      bestDist = d;
-      best = a;
-    }
-  }
-  if (!best) return null;
-  return { iata: best.iata, city: best.city, country: best.country, distanceKm: Math.round(bestDist) };
-}
-
-/** The n closest airports to a coordinate, nearest first. */
-export async function nearestAirports(lat: number, lon: number, n: number): Promise<NearestAirport[]> {
-  const airports = await loadAirports();
-  return airports
-    .map((a) => ({ a, d: haversineKm(lat, lon, a.lat, a.lon) }))
-    .sort((x, y) => x.d - y.d)
-    .slice(0, n)
-    .map(({ a, d }) => ({ iata: a.iata, city: a.city, country: a.country, distanceKm: Math.round(d) }));
 }
 
 /**
@@ -142,28 +108,4 @@ export async function searchAirports(text: string, limit = 5): Promise<Airport[]
     .sort((a, b) => a.score - b.score || a.airport.city.localeCompare(b.airport.city) || a.airport.name.localeCompare(b.airport.name))
     .slice(0, limit)
     .map(({ airport }) => airport);
-}
-
-// Rough country → continent bucket, only precise enough to pick which
-// flight-reality range (fromEurope / fromNA) applies to a resolved origin.
-const EUROPE_COUNTRIES = new Set([
-  "United Kingdom", "Ireland", "France", "Germany", "Spain", "Portugal", "Italy",
-  "Netherlands", "Belgium", "Switzerland", "Austria", "Poland", "Czech Republic",
-  "Slovakia", "Hungary", "Romania", "Bulgaria", "Greece", "Croatia", "Slovenia",
-  "Serbia", "Bosnia and Herzegovina", "Albania", "North Macedonia", "Montenegro",
-  "Kosovo", "Denmark", "Sweden", "Norway", "Finland", "Iceland", "Estonia",
-  "Latvia", "Lithuania", "Ukraine", "Moldova", "Belarus", "Luxembourg", "Malta",
-  "Cyprus", "Monaco", "Andorra", "San Marino", "Vatican City",
-]);
-const NORTH_AMERICA_COUNTRIES = new Set([
-  "United States", "Canada", "Mexico",
-]);
-
-export type Continent = "europe" | "namerica" | "other";
-
-export function continentOf(countryName: string | null | undefined): Continent {
-  if (!countryName) return "other";
-  if (EUROPE_COUNTRIES.has(countryName)) return "europe";
-  if (NORTH_AMERICA_COUNTRIES.has(countryName)) return "namerica";
-  return "other";
 }

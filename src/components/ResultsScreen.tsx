@@ -59,7 +59,7 @@ import { usePlacePhoto } from "../engine/placePhoto";
 import { SiteFooter } from "./SiteFooter";
 
 export type SearchStatus = "idle" | "searching" | "resolving" | "done" | "error";
-export interface SearchState { found: DiscoveredPlace[]; status: SearchStatus; progress: { found: number; total: number }; }
+export interface SearchState { found: DiscoveredPlace[]; status: SearchStatus; }
 
 interface Props {
   filters: Filters;

@@ -33,7 +33,7 @@ interface Props {
 export function ExploreApp({ filters, onChange }: Props) {
   const [screen, setScreen] = useState<Screen>({ name: "filters" });
   const [search, setSearch] = useState<SearchState>({
-    found: [], status: "idle", progress: { found: 0, total: 0 },
+    found: [], status: "idle",
   });
   const [extremeRefinements, setExtremeRefinements] = useState<ExtremeRefinements>(emptyExtremeRefinements);
   const [visibleExtremeResults, setVisibleExtremeResults] = useState(12);
@@ -52,11 +52,11 @@ export function ExploreApp({ filters, onChange }: Props) {
 
   const runSearch = (searchFilters: Filters = filters) => {
     const token = ++runToken.current;
-    setSearch({ found: [], status: "searching", progress: { found: 0, total: 0 } });
+    setSearch({ found: [], status: "searching" });
     searchKb(searchFilters)
       .then(async (found) => {
         if (runToken.current !== token) return;
-        setSearch({ found, status: "resolving", progress: { found: 0, total: found.length } });
+        setSearch({ found, status: "resolving" });
         const preloadPlaces = found.slice(0, 12);
         await Promise.allSettled(preloadPlaces.map((place) => preloadPlacePhoto({
           directUrl: place.kb.heroPhotoUrl,
@@ -66,7 +66,7 @@ export function ExploreApp({ filters, onChange }: Props) {
           lon: place.lon,
         })));
         if (runToken.current !== token) return;
-        setSearch({ found, status: "done", progress: { found: found.length, total: found.length } });
+        setSearch({ found, status: "done" });
       })
       .catch(() => {
         if (runToken.current === token) setSearch((s) => ({ ...s, status: "error" }));
@@ -105,7 +105,7 @@ export function ExploreApp({ filters, onChange }: Props) {
     setVisibleHistoryResults(12);
     setNightlifeRefinements(emptyNightlifeRefinements());
     setVisibleNightlifeResults(12);
-    setSearch({ found: [], status: "idle", progress: { found: 0, total: 0 } });
+    setSearch({ found: [], status: "idle" });
     onChange(() => EMPTY_FILTERS);
     setScreen({ name: "filters" });
     requestAnimationFrame(() =>
@@ -127,7 +127,7 @@ export function ExploreApp({ filters, onChange }: Props) {
     setVisibleHistoryResults(12);
     setNightlifeRefinements(emptyNightlifeRefinements());
     setVisibleNightlifeResults(12);
-    setSearch({ found: [], status: "idle", progress: { found: 0, total: 0 } });
+    setSearch({ found: [], status: "idle" });
     onChange(() => EMPTY_FILTERS);
     setScreen({ name: "filters" });
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
@@ -139,7 +139,6 @@ export function ExploreApp({ filters, onChange }: Props) {
         <FilterScreen
           filters={filters}
           onChange={onChange}
-          onReset={() => onChange(() => EMPTY_FILTERS)}
           onHome={returnHome}
           onGenerate={generate}
         />

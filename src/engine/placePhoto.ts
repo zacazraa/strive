@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 
 // Photo resolution for a place, in order of how *true to the actual place*
 // the image is:
-//   0. A pinned Commons file (curated knowledge-base entries) — a human-chosen
-//      photo, used first unless it's actually a map/flag/satellite shot.
+//   0. A direct image supplied by the curated knowledge base.
 //   1. Wikimedia Commons geosearch — real photos geotagged AT the coordinates,
 //      scored to reject flags/maps/diagrams and prefer landscape shots. This
 //      is a far deeper, location-verified pool than one article's lead image.
@@ -30,14 +29,10 @@ export interface PhotoQuery {
   /** Direct image and attribution URLs supplied by the Excel knowledge base. */
   directUrl?: string;
   creditUrl?: string;
-  /** Curated pinned Commons filename (no "File:" prefix), preferred when valid. */
-  pinnedFile?: string;
   /** Choose a different strong geotagged photo for supporting activity cards. */
   variant?: number;
   /** Activity-specific Commons query used before the broader location search. */
   searchTerms?: string;
-  /** Wider supporting-photo radius; hero searches keep the tighter default. */
-  radiusMeters?: number;
   /** Supporting cards prefer no image over an unattractive satellite fallback. */
   allowSatellite?: boolean;
 }
@@ -46,7 +41,7 @@ const cache = new Map<string, PlacePhoto | null>();
 const textPoolCache = new Map<string, Promise<PlacePhoto[]>>();
 
 function keyOf(q: PhotoQuery): string {
-  return `${q.directUrl ?? ""}|${q.pinnedFile ?? ""}|${q.title ?? ""}|${q.searchTerms ?? ""}@${q.lat?.toFixed(3) ?? ""},${q.lon?.toFixed(3) ?? ""}#${q.variant ?? 0}:${q.radiusMeters ?? 10000}:${q.allowSatellite !== false}`;
+  return `${q.directUrl ?? ""}|${q.title ?? ""}|${q.searchTerms ?? ""}@${q.lat?.toFixed(3) ?? ""},${q.lon?.toFixed(3) ?? ""}#${q.variant ?? 0}:${q.allowSatellite !== false}`;
 }
 
 function directPhoto(url: string, creditUrl?: string): PlacePhoto {
@@ -55,20 +50,6 @@ function directPhoto(url: string, creditUrl?: string): PlacePhoto {
     fallback: url,
     page: creditUrl || url,
     credit: "Source supplied by STRIVE",
-    kind: "pinned",
-  };
-}
-
-/** A pinned Commons file → a display-ready photo, unless the filename says it's
-    a map/flag/satellite shot (then null, so the live cascade takes over). */
-function pinnedPhoto(file: string): PlacePhoto | null {
-  if (NOT_A_PHOTO.test(file)) return null;
-  const encoded = encodeURIComponent(file.replace(/ /g, "_"));
-  return {
-    src: `https://commons.wikimedia.org/wiki/Special:FilePath/${encoded}?width=800`,
-    fallback: `https://commons.wikimedia.org/wiki/Special:FilePath/${encoded}?width=1280`,
-    page: `https://commons.wikimedia.org/wiki/File:${encoded}`,
-    credit: "Wikimedia Commons",
     kind: "pinned",
   };
 }
@@ -97,7 +78,7 @@ interface CommonsFile {
 
 /** Query Commons for photos geotagged near a coordinate and pick the best
     real landscape photo. Returns null when nothing usable is nearby. */
-async function commonsGeoPhoto(lat: number, lon: number, variant = 0, radiusMeters = 10000): Promise<PlacePhoto | null> {
+async function commonsGeoPhoto(lat: number, lon: number, variant = 0): Promise<PlacePhoto | null> {
   const url =
     "https://commons.wikimedia.org/w/api.php?" +
     new URLSearchParams({
@@ -106,7 +87,7 @@ async function commonsGeoPhoto(lat: number, lon: number, variant = 0, radiusMete
       origin: "*",
       generator: "geosearch",
       ggscoord: `${lat}|${lon}`,
-      ggsradius: String(Math.min(Math.max(radiusMeters, 1000), 10000)),
+      ggsradius: "10000",
       ggslimit: "100",
       ggsnamespace: "6", // File: namespace
       prop: "imageinfo",
@@ -265,14 +246,11 @@ async function resolvePhoto(q: PhotoQuery): Promise<PlacePhoto | null> {
     if (q.directUrl) {
       result = directPhoto(q.directUrl, q.creditUrl);
     }
-    if (!result && q.pinnedFile) {
-      result = pinnedPhoto(q.pinnedFile);
-    }
     if (!result && q.searchTerms) {
       result = await commonsTextPhoto(q.searchTerms, q.variant).catch(() => null);
     }
     if (!result && q.lat != null && q.lon != null) {
-      result = await commonsGeoPhoto(q.lat, q.lon, q.variant, Math.min(q.radiusMeters ?? 10000, 10000)).catch(() => null);
+      result = await commonsGeoPhoto(q.lat, q.lon, q.variant).catch(() => null);
     }
     if (!result && q.title && (q.variant ?? 0) > 0) {
       result = await commonsTextPhoto(q.title, q.variant).catch(() => null);
@@ -341,7 +319,7 @@ export function usePlacePhoto(q: PhotoQuery): PlacePhoto | null {
   const k = keyOf(q);
   const [photo, setPhoto] = useState<PlacePhoto | null>(cache.get(k) ?? null);
   useEffect(() => {
-    if (!q.title && q.lat == null && !q.pinnedFile) return;
+    if (!q.title && q.lat == null) return;
     let alive = true;
     resolvePhoto(q).then((r) => {
       if (alive) setPhoto(r);

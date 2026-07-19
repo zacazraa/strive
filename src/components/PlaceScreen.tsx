@@ -148,7 +148,6 @@ function ActivityCard({ item, place, variant }: { item: string; place: Discovere
     lat: place.lat,
     lon: place.lon,
     variant: variant - 1,
-    radiusMeters: 10000,
     allowSatellite: false,
   });
   const [failed, setFailed] = useState(false);

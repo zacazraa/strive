@@ -211,7 +211,6 @@ h1, h2 { font-family: var(--serif); font-weight: 700; color: var(--ink); }
 .wall-card:hover .wall-shade { background: linear-gradient(180deg, rgba(0,0,0,.2), transparent 40%, rgba(0,0,0,.12)); }
 .wall-label { position: absolute; z-index: 2; inset: 50% 20px auto; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
 .wall-label strong { font: 600 clamp(15px, 1.6vw, 21px) var(--serif); letter-spacing: -.02em; text-transform: uppercase; }
-.wall-label small { max-width: 240px; margin-top: 6px; color: rgba(255,255,255,.82); font-size: 9px; line-height: 1.4; }
 .wall-back { position: absolute; z-index: 22; top: 50%; left: 34px; width: 34px; height: 34px; padding: 0; transform: translateY(-50%); border: 0; background: transparent; color: #fff; font: 400 21px/1 var(--sans); text-align: left; }
 .distance-wall { position: relative; min-height: 100vh; }
 .distance-wall .image-choice-wall, .distance-wall .wall-card { min-height: 72vh; }
@@ -432,7 +431,6 @@ h1, h2 { font-family: var(--serif); font-weight: 700; color: var(--ink); }
   .wall-card { min-height: 33.333vh; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.16); }
   .image-choice-wall.count-2 .wall-card { min-height: 50vh; }
   .wall-label strong { font-size: 16px; }
-  .wall-label small { max-width: 220px; font-size: 9px; }
   .wall-back { top: 50%; left: 16px; }
   .distance-wall { padding-top: 150px; background: #0c0c0b; }
   .airport-overlay { position: absolute; top: 88px; width: calc(100% - 32px); padding: 11px 14px; }
