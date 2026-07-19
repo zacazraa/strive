@@ -1,0 +1,37 @@
+{
+  "name": "offbeat",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "kb:check": "python3 scripts/kb_import_xlsx.py --dry-run",
+    "kb:test": "python3 -m unittest discover -s tests -v",
+    "kb:report": "python3 scripts/kb_report.py",
+    "kb:sync": "python3 scripts/kb_import_xlsx.py",
+    "kb:verify": "npm run kb:test && npm run kb:check && npm run kb:report",
+    "app:test": "tsx --test tests/*.test.ts",
+    "verify": "npm run app:test && npm run kb:verify && npm run build",
+    "predev": "npm run kb:sync",
+    "dev": "vite",
+    "prebuild": "npm run kb:sync",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "d3-geo": "^3.1.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/topojson-client": "^3.1.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.23.1",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

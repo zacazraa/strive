@@ -1,0 +1,11 @@
+node_modules/
+tools/kb-reset/node_modules
+dist/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.DS_Store
+*.inspect.ndjson
+
+# Generated review artifacts. The canonical workbook lives at the repository root.
+outputs/
