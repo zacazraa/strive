@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Depth, Filters, TravelRange } from "../types";
-import { DEPTH_LABELS, DESIRES, DESIRE_LABELS, TRAVEL_RANGES } from "../data/filters";
+import { DEPTH_LABELS, DEPTHS, DESIRES, DESIRE_LABELS, TRAVEL_RANGES } from "../data/filters";
 import { resolveStoredAirport, searchAirports, type Airport } from "../engine/airports";
 import { getRangeAvailability } from "../engine/kb";
 import { SiteFooter } from "./SiteFooter";
@@ -26,34 +26,10 @@ const DESIRE_CONTEXT = [
   { id: "perspective", blurb: "Lived-in | Historic | Alive" },
 ];
 
-const DEPTH_CONTEXT: Record<NonNullable<Filters["desire"]>, { id: Depth; context: string }[]> = {
-  meaning: [
-    { id: "meaning-extreme", context: "Explore the most intense hikes and remote places the world has to offer." },
-    { id: "meaning-moderate", context: "Find rewarding hikes and wild landscapes with a softer landing." },
-  ],
-  peace: [
-    { id: "peace-disappear", context: "Disappear into secluded places shaped by silence, space and a slower rhythm." },
-    { id: "peace-exhale", context: "Slow down in peaceful places with comfort, connection and room to breathe." },
-  ],
-  perspective: [
-    { id: "perspective-culture", context: "Step into places where history, art and local tradition still shape daily life." },
-    { id: "perspective-nightlife", context: "Experience places that come alive through music, bars and nights that run late." },
-  ],
-};
-
 const DEPTH_QUESTIONS: Record<NonNullable<Filters["desire"]>, string> = {
   meaning: "How intense?",
   peace: "Which peace?",
   perspective: "What vibe?",
-};
-
-const DEPTH_IMAGES: Record<Depth, string> = {
-  "meaning-extreme": "/images/adventure-extreme.png",
-  "meaning-moderate": "/images/adventure-standard.png",
-  "peace-disappear": "/images/peace-hidden-gems.png",
-  "peace-exhale": "/images/peace-established.png",
-  "perspective-culture": "/images/culture-history.png",
-  "perspective-nightlife": "/images/culture-nightlife.png",
 };
 
 export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props) {
@@ -228,11 +204,11 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
       </div>
       <JourneyTrail desire={f.desire} />
       <div className="image-choice-wall depth-wall count-2">
-        {DEPTH_CONTEXT[f.desire].map((choice) => <ImageChoice key={choice.id} label={DEPTH_LABELS[choice.id]} image={DEPTH_IMAGES[choice.id]}
+        {DEPTHS[f.desire].map((choice) => <ImageChoice key={choice.id} label={choice.label} image={choice.image}
           context={choice.context} onClick={() => chooseDepth(choice.id)} />)}
       </div>
       <div className="desire-context-rail depth-context-rail">
-        {DEPTH_CONTEXT[f.desire].map((choice) => <section key={choice.id}>
+        {DEPTHS[f.desire].map((choice) => <section key={choice.id}>
           <p>{choice.context}</p>
         </section>)}
       </div>
