@@ -4,7 +4,7 @@ import type {
   StandardDuration,
   StandardRefinements,
 } from "../types";
-import { compareRankedPlaces, diversifyTopResults } from "./ranking";
+import { rankPlaces } from "./ranking";
 
 export const STANDARD_DURATION_OPTIONS = [
   { id: "short", label: "Short · 2–4 hr" },
@@ -54,21 +54,17 @@ function fitReasons(profile: AdventureStandardRecommendationProfile): string[] {
   ].filter(Boolean).slice(0, 3);
 }
 
-function baseCompare(a: DiscoveredPlace, b: DiscoveredPlace): number {
-  return compareRankedPlaces(a, b, profileOf, (aProfile, bProfile) => (
-    aProfile.scenicVariety === bProfile.scenicVariety ? 0 : aProfile.scenicVariety === "Exceptional" ? -1 : 1
-  ));
-}
-
 export function rankStandardPlaces(places: DiscoveredPlace[], refinements: StandardRefinements): DiscoveredPlace[] {
-  const eligible = places
-    .filter((place) => {
-      const profile = profileOf(place);
-      return profile != null && matchesRefinements(profile, refinements);
-    })
-    .map((place) => ({ ...place, fitReasons: fitReasons(profileOf(place)!) }))
-    .sort(baseCompare);
-  return diversifyTopResults(eligible, profileOf, (profile) => profile.landscapeTags[0] ?? "");
+  return rankPlaces({
+    places,
+    profileOf,
+    matches: (profile) => matchesRefinements(profile, refinements),
+    fitReasons,
+    primaryTag: (profile) => profile.landscapeTags[0] ?? "",
+    compareWithinTier: (a, b) => (
+      a.scenicVariety === b.scenicVariety ? 0 : a.scenicVariety === "Exceptional" ? -1 : 1
+    ),
+  });
 }
 
 export function activeStandardGroups(refinements: StandardRefinements): string[] {

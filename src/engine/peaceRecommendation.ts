@@ -7,7 +7,7 @@ import type {
   PeaceEstablishedRecommendationProfile,
   PeaceHiddenRecommendationProfile,
 } from "../types";
-import { compareRankedPlaces, diversifyTopResults } from "./ranking";
+import { rankPlaces } from "./ranking";
 
 export const HIDDEN_ACCESS_OPTIONS = [
   { id: "walk", label: "On foot" },
@@ -85,42 +85,30 @@ function establishedAccessReason(profile: PeaceEstablishedRecommendationProfile)
   return "Public transport access";
 }
 
-function compareProfiles(
-  a: DiscoveredPlace,
-  b: DiscoveredPlace,
-  profileOf: (place: DiscoveredPlace) => PeaceHiddenRecommendationProfile | PeaceEstablishedRecommendationProfile | null,
-): number {
-  return compareRankedPlaces(a, b, profileOf);
-}
-
 export function rankHiddenPlaces(places: DiscoveredPlace[], refinements: HiddenRefinements): DiscoveredPlace[] {
-  const ranked = places
-    .filter((place) => {
-      const profile = hiddenProfile(place);
-      return profile != null && matchesHidden(profile, refinements);
-    })
-    .map((place) => {
-      const profile = hiddenProfile(place)!;
+  return rankPlaces({
+    places,
+    profileOf: hiddenProfile,
+    matches: (profile) => matchesHidden(profile, refinements),
+    fitReasons: (profile) => {
       const seclusion = profile.seclusion === "Very high" ? "Hidden setting" : "High seclusion";
-      return { ...place, fitReasons: [hiddenAccessReason(profile), profile.landscapeTags[0], seclusion].slice(0, 3) };
-    })
-    .sort((a, b) => compareProfiles(a, b, hiddenProfile));
-  return diversifyTopResults(ranked, hiddenProfile, (profile) => profile.landscapeTags[0] ?? "");
+      return [hiddenAccessReason(profile), profile.landscapeTags[0], seclusion].slice(0, 3);
+    },
+    primaryTag: (profile) => profile.landscapeTags[0] ?? "",
+  });
 }
 
 export function rankEstablishedPlaces(places: DiscoveredPlace[], refinements: EstablishedRefinements): DiscoveredPlace[] {
-  const ranked = places
-    .filter((place) => {
-      const profile = establishedProfile(place);
-      return profile != null && matchesEstablished(profile, refinements);
-    })
-    .map((place) => {
-      const profile = establishedProfile(place)!;
+  return rankPlaces({
+    places,
+    profileOf: establishedProfile,
+    matches: (profile) => matchesEstablished(profile, refinements),
+    fitReasons: (profile) => {
       const popularity = profile.popularity === "High" ? "High popularity" : "Low popularity";
-      return { ...place, fitReasons: [establishedAccessReason(profile), profile.landscapeTags[0], popularity].slice(0, 3) };
-    })
-    .sort((a, b) => compareProfiles(a, b, establishedProfile));
-  return diversifyTopResults(ranked, establishedProfile, (profile) => profile.landscapeTags[0] ?? "");
+      return [establishedAccessReason(profile), profile.landscapeTags[0], popularity].slice(0, 3);
+    },
+    primaryTag: (profile) => profile.landscapeTags[0] ?? "",
+  });
 }
 
 export function activeHiddenGroups(refinements: HiddenRefinements): string[] {

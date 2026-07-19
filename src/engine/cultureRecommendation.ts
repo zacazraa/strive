@@ -6,7 +6,7 @@ import type {
   HistorySettingFilter,
   NightlifeRefinements,
 } from "../types";
-import { compareRankedPlaces, diversifyTopResults } from "./ranking";
+import { rankPlaces } from "./ranking";
 
 export const HISTORY_SETTING_OPTIONS = [
   { id: "town-village", label: "Town · village" },
@@ -98,44 +98,30 @@ function descriptiveReasons(
     .slice(0, 3);
 }
 
-function compareProfiles(
-  a: DiscoveredPlace,
-  b: DiscoveredPlace,
-  profileOf: (place: DiscoveredPlace) => CultureHistoryRecommendationProfile | CultureNightlifeRecommendationProfile | null,
-): number {
-  return compareRankedPlaces(a, b, profileOf);
-}
-
 export function rankHistoryPlaces(places: DiscoveredPlace[], refinements: HistoryRefinements): DiscoveredPlace[] {
-  const ranked = places
-    .filter((place) => {
-      const profile = historyProfile(place);
-      return profile != null
-        && (!refinements.settings.length || refinements.settings.includes(settingFilter(profile)))
-        && (!refinements.focuses.length || refinements.focuses.some((focus) => profile.focusTags.includes(focus)));
-    })
-    .map((place) => {
-      const profile = historyProfile(place)!;
-      return { ...place, fitReasons: descriptiveReasons(profile, refinements) };
-    })
-    .sort((a, b) => compareProfiles(a, b, historyProfile));
-  return diversifyTopResults(ranked, historyProfile, (profile) => profile.focusTags[0] ?? profile.setting);
+  return rankPlaces({
+    places,
+    profileOf: historyProfile,
+    matches: (profile) => (
+      (!refinements.settings.length || refinements.settings.includes(settingFilter(profile)))
+      && (!refinements.focuses.length || refinements.focuses.some((focus) => profile.focusTags.includes(focus)))
+    ),
+    fitReasons: (profile) => descriptiveReasons(profile, refinements),
+    primaryTag: (profile) => profile.focusTags[0] ?? profile.setting,
+  });
 }
 
 export function rankNightlifePlaces(places: DiscoveredPlace[], refinements: NightlifeRefinements): DiscoveredPlace[] {
-  const ranked = places
-    .filter((place) => {
-      const profile = nightlifeProfile(place);
-      return profile != null
-        && (!refinements.nightOut.length || refinements.nightOut.some((value) => nightOutFilters(profile).includes(value)))
-        && (!refinements.layouts.length || refinements.layouts.includes(layoutFilter(profile)));
-    })
-    .map((place) => {
-      const profile = nightlifeProfile(place)!;
-      return { ...place, fitReasons: descriptiveReasons(profile, refinements) };
-    })
-    .sort((a, b) => compareProfiles(a, b, nightlifeProfile));
-  return diversifyTopResults(ranked, nightlifeProfile, (profile) => profile.nightOutTags[0]);
+  return rankPlaces({
+    places,
+    profileOf: nightlifeProfile,
+    matches: (profile) => (
+      (!refinements.nightOut.length || refinements.nightOut.some((value) => nightOutFilters(profile).includes(value)))
+      && (!refinements.layouts.length || refinements.layouts.includes(layoutFilter(profile)))
+    ),
+    fitReasons: (profile) => descriptiveReasons(profile, refinements),
+    primaryTag: (profile) => profile.nightOutTags[0],
+  });
 }
 
 export function activeHistoryGroups(refinements: HistoryRefinements): string[] {

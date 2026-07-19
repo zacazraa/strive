@@ -10,7 +10,7 @@ const PRIORITY_ORDER: Record<EditorialPriority, number> = {
   supporting: 2,
 };
 
-export function compareRankedPlaces<P extends RankedProfile>(
+function compareRankedPlaces<P extends RankedProfile>(
   a: DiscoveredPlace,
   b: DiscoveredPlace,
   profileOf: (place: DiscoveredPlace) => P | null,
@@ -26,7 +26,7 @@ export function compareRankedPlaces<P extends RankedProfile>(
   return freshness || a.name.localeCompare(b.name);
 }
 
-export function diversifyTopResults<P extends RankedProfile>(
+function diversifyTopResults<P extends RankedProfile>(
   sorted: DiscoveredPlace[],
   profileOf: (place: DiscoveredPlace) => P | null,
   primaryTag: (profile: P) => string,
@@ -58,4 +58,30 @@ export function diversifyTopResults<P extends RankedProfile>(
   }
   const chosen = new Set(result.map((place) => place.id));
   return [...result, ...sorted.filter((place) => !chosen.has(place.id))];
+}
+
+export function rankPlaces<P extends RankedProfile>({
+  places,
+  profileOf,
+  matches,
+  fitReasons,
+  primaryTag,
+  compareWithinTier,
+}: {
+  places: DiscoveredPlace[];
+  profileOf: (place: DiscoveredPlace) => P | null;
+  matches: (profile: P) => boolean;
+  fitReasons: (profile: P) => string[];
+  primaryTag: (profile: P) => string;
+  compareWithinTier?: (a: P, b: P) => number;
+}): DiscoveredPlace[] {
+  const ranked = places
+    .flatMap((place) => {
+      const profile = profileOf(place);
+      return profile != null && matches(profile)
+        ? [{ ...place, fitReasons: fitReasons(profile) }]
+        : [];
+    })
+    .sort((a, b) => compareRankedPlaces(a, b, profileOf, compareWithinTier));
+  return diversifyTopResults(ranked, profileOf, primaryTag);
 }
