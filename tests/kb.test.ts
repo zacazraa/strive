@@ -3,7 +3,7 @@ import test from "node:test";
 import { getRangeAvailability, searchKb } from "../src/engine/kb";
 import { TRAVEL_RANGES } from "../src/data/filters";
 import { formatRangeDistance, RANGE_KM } from "../src/engine/range";
-import type { Filters, TravelRange } from "../src/types";
+import type { Depth, Desire, Filters, MatchPath, TravelRange } from "../src/types";
 
 const ranges: TravelRange[] = ["nearby", "regional", "continent", "worldwide"];
 
@@ -54,4 +54,22 @@ test("search requires the category depth selected by the wizard", async () => {
     await getRangeAvailability(incomplete),
     { nearby: 0, regional: 0, continent: 0, worldwide: 0 },
   );
+});
+
+test("each depth dispatches to its matching category ranker", async () => {
+  const cases: { desire: Desire; depth: Depth; path: MatchPath }[] = [
+    { desire: "meaning", depth: "meaning-extreme", path: "adventure_extreme" },
+    { desire: "meaning", depth: "meaning-moderate", path: "adventure_standard" },
+    { desire: "peace", depth: "peace-disappear", path: "peace_hidden" },
+    { desire: "peace", depth: "peace-exhale", path: "peace_established" },
+    { desire: "perspective", depth: "perspective-culture", path: "culture_history" },
+    { desire: "perspective", depth: "perspective-nightlife", path: "culture_nightlife" },
+  ];
+
+  for (const { desire, depth, path } of cases) {
+    const results = await searchKb({ origin: "PRG", desire, depth, travelRange: "worldwide" });
+    assert.ok(results.length > 0, depth);
+    assert.ok(results.every((place) => place.matchPath === path), depth);
+    assert.ok(results.every((place) => place.fitReasons.length > 0), depth);
+  }
 });

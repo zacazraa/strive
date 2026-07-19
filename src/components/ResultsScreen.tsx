@@ -13,13 +13,11 @@ import {
   EXTREME_DURATION_OPTIONS,
   EXTREME_REMOTENESS_OPTIONS,
   hasExtremeRefinements,
-  rankExtremePlaces,
 } from "../engine/recommendation";
 import {
   activeStandardGroups,
   emptyStandardRefinements,
   hasStandardRefinements,
-  rankStandardPlaces,
   STANDARD_DURATION_OPTIONS,
   STANDARD_REMOTENESS_OPTIONS,
 } from "../engine/standardRecommendation";
@@ -34,8 +32,6 @@ import {
   hasHiddenRefinements,
   HIDDEN_ACCESS_OPTIONS,
   HIDDEN_SECLUSION_OPTIONS,
-  rankEstablishedPlaces,
-  rankHiddenPlaces,
 } from "../engine/peaceRecommendation";
 import {
   activeHistoryGroups,
@@ -48,9 +44,8 @@ import {
   HISTORY_SETTING_OPTIONS,
   NIGHTLIFE_LAYOUT_OPTIONS,
   NIGHT_OUT_OPTIONS,
-  rankHistoryPlaces,
-  rankNightlifePlaces,
 } from "../engine/cultureRecommendation";
+import { hasRefinementsForDepth, rankPlacesForDepth } from "../engine/depthRecommendation";
 import { usePlacePhoto } from "../engine/placePhoto";
 import { SiteFooter } from "./SiteFooter";
 
@@ -129,34 +124,12 @@ export function ResultsScreen({
   const isHistory = filters.depth === "perspective-culture";
   const isNightlife = filters.depth === "perspective-nightlife";
   const ranked = useMemo(
-    () => isExtreme
-      ? hasExtremeRefinements(extremeRefinements)
-        ? rankExtremePlaces(search.found, extremeRefinements)
-        : search.found
-      : isStandard
-        ? hasStandardRefinements(standardRefinements)
-          ? rankStandardPlaces(search.found, standardRefinements)
-          : search.found
-        : isHidden
-          ? hasHiddenRefinements(hiddenRefinements)
-            ? rankHiddenPlaces(search.found, hiddenRefinements)
-            : search.found
-          : isEstablished
-            ? hasEstablishedRefinements(establishedRefinements)
-              ? rankEstablishedPlaces(search.found, establishedRefinements)
-              : search.found
-            : isHistory
-              ? hasHistoryRefinements(historyRefinements)
-                ? rankHistoryPlaces(search.found, historyRefinements)
-                : search.found
-              : isNightlife
-                ? hasNightlifeRefinements(nightlifeRefinements)
-                  ? rankNightlifePlaces(search.found, nightlifeRefinements)
-                  : search.found
-                : search.found,
-    [establishedRefinements, extremeRefinements, hiddenRefinements, historyRefinements, isEstablished, isExtreme, isHidden, isHistory, isNightlife, isStandard, nightlifeRefinements, search.found, standardRefinements],
+    () => filters.depth && hasRefinementsForDepth(filters.depth, refinementsByDepth)
+      ? rankPlacesForDepth(filters.depth, search.found, refinementsByDepth)
+      : search.found,
+    [filters.depth, refinementsByDepth, search.found],
   );
-  const hasRankedDepth = isExtreme || isStandard || isHidden || isEstablished || isHistory || isNightlife;
+  const hasRankedDepth = filters.depth != null;
   const visiblePlaces = hasRankedDepth ? ranked.slice(0, visibleResults) : ranked;
 
   if (searching) {

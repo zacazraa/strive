@@ -10,15 +10,7 @@ import type {
 import { haversineKm, resolveAirport } from "./airports";
 import { estimateTravelHours } from "./travel";
 import { rangeIncludes } from "./range";
-import { emptyExtremeRefinements, rankExtremePlaces } from "./recommendation";
-import { emptyStandardRefinements, rankStandardPlaces } from "./standardRecommendation";
-import {
-  emptyEstablishedRefinements,
-  emptyHiddenRefinements,
-  rankEstablishedPlaces,
-  rankHiddenPlaces,
-} from "./peaceRecommendation";
-import { emptyHistoryRefinements, emptyNightlifeRefinements, rankHistoryPlaces, rankNightlifePlaces } from "./cultureRecommendation";
+import { emptyRefinementsByDepth, rankPlacesForDepth } from "./depthRecommendation";
 
 const knowledgeBase = data as KnowledgeBase;
 
@@ -77,12 +69,6 @@ export async function searchKb(filters: Filters): Promise<DiscoveredPlace[]> {
   // Return the complete matching collection. The knowledge base is curated,
   // so silently hiding valid records behind an arbitrary page-size cap makes
   // the results look incomplete.
-  const isExtreme = filters.depth === "meaning-extreme";
-  const isStandard = filters.depth === "meaning-moderate";
-  const isHidden = filters.depth === "peace-disappear";
-  const isEstablished = filters.depth === "peace-exhale";
-  const isHistory = filters.depth === "perspective-culture";
-  const isNightlife = filters.depth === "perspective-nightlife";
   const discovered = await Promise.all(
     candidates.map(async ({ place, matchPath, distanceFromOriginKm, estimatedTravelHours }) => {
       const gateway = await practicalGateway(place);
@@ -102,19 +88,7 @@ export async function searchKb(filters: Filters): Promise<DiscoveredPlace[]> {
       } satisfies DiscoveredPlace;
     }),
   );
-  return isExtreme
-    ? rankExtremePlaces(discovered, emptyExtremeRefinements())
-    : isStandard
-      ? rankStandardPlaces(discovered, emptyStandardRefinements())
-      : isHidden
-        ? rankHiddenPlaces(discovered, emptyHiddenRefinements())
-        : isEstablished
-          ? rankEstablishedPlaces(discovered, emptyEstablishedRefinements())
-          : isHistory
-            ? rankHistoryPlaces(discovered, emptyHistoryRefinements())
-            : isNightlife
-              ? rankNightlifePlaces(discovered, emptyNightlifeRefinements())
-              : discovered;
+  return rankPlacesForDepth(filters.depth, discovered, emptyRefinementsByDepth());
 }
 
 export async function getRangeAvailability(

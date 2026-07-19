@@ -5,10 +5,7 @@ import { FilterScreen } from "./components/FilterScreen";
 import { ResultsScreen, type SearchState } from "./components/ResultsScreen";
 import { PlaceScreen } from "./components/PlaceScreen";
 import { preloadPlacePhoto } from "./engine/placePhoto";
-import { emptyExtremeRefinements } from "./engine/recommendation";
-import { emptyStandardRefinements } from "./engine/standardRecommendation";
-import { emptyEstablishedRefinements, emptyHiddenRefinements } from "./engine/peaceRecommendation";
-import { emptyHistoryRefinements, emptyNightlifeRefinements } from "./engine/cultureRecommendation";
+import { emptyRefinementsByDepth } from "./engine/depthRecommendation";
 
 export const EMPTY_FILTERS: Filters = {
   origin: "",
@@ -16,17 +13,6 @@ export const EMPTY_FILTERS: Filters = {
   depth: null,
   travelRange: null,
 };
-
-function emptyRefinementsByDepth(): RefinementsByDepth {
-  return {
-    "meaning-extreme": emptyExtremeRefinements(),
-    "meaning-moderate": emptyStandardRefinements(),
-    "peace-disappear": emptyHiddenRefinements(),
-    "peace-exhale": emptyEstablishedRefinements(),
-    "perspective-culture": emptyHistoryRefinements(),
-    "perspective-nightlife": emptyNightlifeRefinements(),
-  };
-}
 
 type Screen =
   | { name: "filters" }
