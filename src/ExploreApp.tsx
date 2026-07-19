@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { DiscoveredPlace, EstablishedRefinements, ExtremeRefinements, Filters, HiddenRefinements, HistoryRefinements, NightlifeRefinements, StandardRefinements } from "./types";
+import type { DiscoveredPlace, Filters, RefinementsByDepth } from "./types";
 import { searchKb } from "./engine/kb";
 import { FilterScreen } from "./components/FilterScreen";
 import { ResultsScreen, type SearchState } from "./components/ResultsScreen";
@@ -16,6 +16,17 @@ export const EMPTY_FILTERS: Filters = {
   depth: null,
   travelRange: null,
 };
+
+function emptyRefinementsByDepth(): RefinementsByDepth {
+  return {
+    "meaning-extreme": emptyExtremeRefinements(),
+    "meaning-moderate": emptyStandardRefinements(),
+    "peace-disappear": emptyHiddenRefinements(),
+    "peace-exhale": emptyEstablishedRefinements(),
+    "perspective-culture": emptyHistoryRefinements(),
+    "perspective-nightlife": emptyNightlifeRefinements(),
+  };
+}
 
 type Screen =
   | { name: "filters" }
@@ -35,18 +46,8 @@ export function ExploreApp({ filters, onChange }: Props) {
   const [search, setSearch] = useState<SearchState>({
     found: [], status: "idle",
   });
-  const [extremeRefinements, setExtremeRefinements] = useState<ExtremeRefinements>(emptyExtremeRefinements);
-  const [visibleExtremeResults, setVisibleExtremeResults] = useState(12);
-  const [standardRefinements, setStandardRefinements] = useState<StandardRefinements>(emptyStandardRefinements);
-  const [visibleStandardResults, setVisibleStandardResults] = useState(12);
-  const [hiddenRefinements, setHiddenRefinements] = useState<HiddenRefinements>(emptyHiddenRefinements);
-  const [visibleHiddenResults, setVisibleHiddenResults] = useState(12);
-  const [establishedRefinements, setEstablishedRefinements] = useState<EstablishedRefinements>(emptyEstablishedRefinements);
-  const [visibleEstablishedResults, setVisibleEstablishedResults] = useState(12);
-  const [historyRefinements, setHistoryRefinements] = useState<HistoryRefinements>(emptyHistoryRefinements);
-  const [visibleHistoryResults, setVisibleHistoryResults] = useState(12);
-  const [nightlifeRefinements, setNightlifeRefinements] = useState<NightlifeRefinements>(emptyNightlifeRefinements);
-  const [visibleNightlifeResults, setVisibleNightlifeResults] = useState(12);
+  const [refinementsByDepth, setRefinementsByDepth] = useState<RefinementsByDepth>(emptyRefinementsByDepth);
+  const [visibleResults, setVisibleResults] = useState(12);
   // Bumped per search run; stale async callbacks compare against it and bail.
   const runToken = useRef(0);
 
@@ -73,19 +74,13 @@ export function ExploreApp({ filters, onChange }: Props) {
       });
   };
 
+  const resetResultControls = () => {
+    setRefinementsByDepth(emptyRefinementsByDepth());
+    setVisibleResults(12);
+  };
+
   const generate = (completedFilters: Filters = filters) => {
-    setExtremeRefinements(emptyExtremeRefinements());
-    setVisibleExtremeResults(12);
-    setStandardRefinements(emptyStandardRefinements());
-    setVisibleStandardResults(12);
-    setHiddenRefinements(emptyHiddenRefinements());
-    setVisibleHiddenResults(12);
-    setEstablishedRefinements(emptyEstablishedRefinements());
-    setVisibleEstablishedResults(12);
-    setHistoryRefinements(emptyHistoryRefinements());
-    setVisibleHistoryResults(12);
-    setNightlifeRefinements(emptyNightlifeRefinements());
-    setVisibleNightlifeResults(12);
+    resetResultControls();
     setScreen({ name: "results" });
     runSearch(completedFilters);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -93,18 +88,7 @@ export function ExploreApp({ filters, onChange }: Props) {
 
   const resetToStart = () => {
     runToken.current += 1;
-    setExtremeRefinements(emptyExtremeRefinements());
-    setVisibleExtremeResults(12);
-    setStandardRefinements(emptyStandardRefinements());
-    setVisibleStandardResults(12);
-    setHiddenRefinements(emptyHiddenRefinements());
-    setVisibleHiddenResults(12);
-    setEstablishedRefinements(emptyEstablishedRefinements());
-    setVisibleEstablishedResults(12);
-    setHistoryRefinements(emptyHistoryRefinements());
-    setVisibleHistoryResults(12);
-    setNightlifeRefinements(emptyNightlifeRefinements());
-    setVisibleNightlifeResults(12);
+    resetResultControls();
     setSearch({ found: [], status: "idle" });
     onChange(() => EMPTY_FILTERS);
     setScreen({ name: "filters" });
@@ -115,18 +99,7 @@ export function ExploreApp({ filters, onChange }: Props) {
 
   const returnHome = () => {
     runToken.current += 1;
-    setExtremeRefinements(emptyExtremeRefinements());
-    setVisibleExtremeResults(12);
-    setStandardRefinements(emptyStandardRefinements());
-    setVisibleStandardResults(12);
-    setHiddenRefinements(emptyHiddenRefinements());
-    setVisibleHiddenResults(12);
-    setEstablishedRefinements(emptyEstablishedRefinements());
-    setVisibleEstablishedResults(12);
-    setHistoryRefinements(emptyHistoryRefinements());
-    setVisibleHistoryResults(12);
-    setNightlifeRefinements(emptyNightlifeRefinements());
-    setVisibleNightlifeResults(12);
+    resetResultControls();
     setSearch({ found: [], status: "idle" });
     onChange(() => EMPTY_FILTERS);
     setScreen({ name: "filters" });
@@ -148,48 +121,13 @@ export function ExploreApp({ filters, onChange }: Props) {
         <ResultsScreen
           filters={filters}
           search={search}
-          extremeRefinements={extremeRefinements}
-          visibleExtremeResults={visibleExtremeResults}
-          onExtremeRefinementsChange={(next) => {
-            setExtremeRefinements(next);
-            setVisibleExtremeResults(12);
+          refinementsByDepth={refinementsByDepth}
+          visibleResults={visibleResults}
+          onRefinementsChange={(next) => {
+            setRefinementsByDepth(next);
+            setVisibleResults(12);
           }}
-          onVisibleExtremeResultsChange={setVisibleExtremeResults}
-          standardRefinements={standardRefinements}
-          visibleStandardResults={visibleStandardResults}
-          onStandardRefinementsChange={(next) => {
-            setStandardRefinements(next);
-            setVisibleStandardResults(12);
-          }}
-          onVisibleStandardResultsChange={setVisibleStandardResults}
-          hiddenRefinements={hiddenRefinements}
-          visibleHiddenResults={visibleHiddenResults}
-          onHiddenRefinementsChange={(next) => {
-            setHiddenRefinements(next);
-            setVisibleHiddenResults(12);
-          }}
-          onVisibleHiddenResultsChange={setVisibleHiddenResults}
-          establishedRefinements={establishedRefinements}
-          visibleEstablishedResults={visibleEstablishedResults}
-          onEstablishedRefinementsChange={(next) => {
-            setEstablishedRefinements(next);
-            setVisibleEstablishedResults(12);
-          }}
-          onVisibleEstablishedResultsChange={setVisibleEstablishedResults}
-          historyRefinements={historyRefinements}
-          visibleHistoryResults={visibleHistoryResults}
-          onHistoryRefinementsChange={(next) => {
-            setHistoryRefinements(next);
-            setVisibleHistoryResults(12);
-          }}
-          onVisibleHistoryResultsChange={setVisibleHistoryResults}
-          nightlifeRefinements={nightlifeRefinements}
-          visibleNightlifeResults={visibleNightlifeResults}
-          onNightlifeRefinementsChange={(next) => {
-            setNightlifeRefinements(next);
-            setVisibleNightlifeResults(12);
-          }}
-          onVisibleNightlifeResultsChange={setVisibleNightlifeResults}
+          onVisibleResultsChange={setVisibleResults}
           onRetry={() => runSearch(filters)}
           onReset={resetToStart}
           onHome={returnHome}

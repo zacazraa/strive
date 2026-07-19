@@ -1,13 +1,8 @@
 import { useMemo, useState } from "react";
 import type {
   DiscoveredPlace,
-  EstablishedRefinements,
-  ExtremeRefinements,
   Filters,
-  HiddenRefinements,
-  HistoryRefinements,
-  NightlifeRefinements,
-  StandardRefinements,
+  RefinementsByDepth,
 } from "../types";
 import { describeFilters } from "../engine/format";
 import {
@@ -64,30 +59,10 @@ export interface SearchState { found: DiscoveredPlace[]; status: SearchStatus; }
 interface Props {
   filters: Filters;
   search: SearchState;
-  extremeRefinements: ExtremeRefinements;
-  visibleExtremeResults: number;
-  onExtremeRefinementsChange: (next: ExtremeRefinements) => void;
-  onVisibleExtremeResultsChange: (next: number) => void;
-  standardRefinements: StandardRefinements;
-  visibleStandardResults: number;
-  onStandardRefinementsChange: (next: StandardRefinements) => void;
-  onVisibleStandardResultsChange: (next: number) => void;
-  hiddenRefinements: HiddenRefinements;
-  visibleHiddenResults: number;
-  onHiddenRefinementsChange: (next: HiddenRefinements) => void;
-  onVisibleHiddenResultsChange: (next: number) => void;
-  establishedRefinements: EstablishedRefinements;
-  visibleEstablishedResults: number;
-  onEstablishedRefinementsChange: (next: EstablishedRefinements) => void;
-  onVisibleEstablishedResultsChange: (next: number) => void;
-  historyRefinements: HistoryRefinements;
-  visibleHistoryResults: number;
-  onHistoryRefinementsChange: (next: HistoryRefinements) => void;
-  onVisibleHistoryResultsChange: (next: number) => void;
-  nightlifeRefinements: NightlifeRefinements;
-  visibleNightlifeResults: number;
-  onNightlifeRefinementsChange: (next: NightlifeRefinements) => void;
-  onVisibleNightlifeResultsChange: (next: number) => void;
+  refinementsByDepth: RefinementsByDepth;
+  visibleResults: number;
+  onRefinementsChange: (next: RefinementsByDepth) => void;
+  onVisibleResultsChange: (next: number) => void;
   onRetry: () => void;
   onOpenPlace: (place: DiscoveredPlace) => void;
   onBack: () => void;
@@ -121,30 +96,10 @@ function useRefinementHistory<T extends object>(current: T, onChange: (next: T) 
 export function ResultsScreen({
   filters,
   search,
-  extremeRefinements,
-  visibleExtremeResults,
-  onExtremeRefinementsChange,
-  onVisibleExtremeResultsChange,
-  standardRefinements,
-  visibleStandardResults,
-  onStandardRefinementsChange,
-  onVisibleStandardResultsChange,
-  hiddenRefinements,
-  visibleHiddenResults,
-  onHiddenRefinementsChange,
-  onVisibleHiddenResultsChange,
-  establishedRefinements,
-  visibleEstablishedResults,
-  onEstablishedRefinementsChange,
-  onVisibleEstablishedResultsChange,
-  historyRefinements,
-  visibleHistoryResults,
-  onHistoryRefinementsChange,
-  onVisibleHistoryResultsChange,
-  nightlifeRefinements,
-  visibleNightlifeResults,
-  onNightlifeRefinementsChange,
-  onVisibleNightlifeResultsChange,
+  refinementsByDepth,
+  visibleResults,
+  onRefinementsChange,
+  onVisibleResultsChange,
   onRetry,
   onOpenPlace,
   onBack,
@@ -152,12 +107,18 @@ export function ResultsScreen({
   onHome,
   onWidenDistance,
 }: Props) {
-  const extremeHistory = useRefinementHistory(extremeRefinements, onExtremeRefinementsChange, emptyExtremeRefinements);
-  const standardHistory = useRefinementHistory(standardRefinements, onStandardRefinementsChange, emptyStandardRefinements);
-  const hiddenHistory = useRefinementHistory(hiddenRefinements, onHiddenRefinementsChange, emptyHiddenRefinements);
-  const establishedHistory = useRefinementHistory(establishedRefinements, onEstablishedRefinementsChange, emptyEstablishedRefinements);
-  const historyHistory = useRefinementHistory(historyRefinements, onHistoryRefinementsChange, emptyHistoryRefinements);
-  const nightlifeHistory = useRefinementHistory(nightlifeRefinements, onNightlifeRefinementsChange, emptyNightlifeRefinements);
+  const extremeRefinements = refinementsByDepth["meaning-extreme"];
+  const standardRefinements = refinementsByDepth["meaning-moderate"];
+  const hiddenRefinements = refinementsByDepth["peace-disappear"];
+  const establishedRefinements = refinementsByDepth["peace-exhale"];
+  const historyRefinements = refinementsByDepth["perspective-culture"];
+  const nightlifeRefinements = refinementsByDepth["perspective-nightlife"];
+  const extremeHistory = useRefinementHistory(extremeRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "meaning-extreme": next }), emptyExtremeRefinements);
+  const standardHistory = useRefinementHistory(standardRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "meaning-moderate": next }), emptyStandardRefinements);
+  const hiddenHistory = useRefinementHistory(hiddenRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "peace-disappear": next }), emptyHiddenRefinements);
+  const establishedHistory = useRefinementHistory(establishedRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "peace-exhale": next }), emptyEstablishedRefinements);
+  const historyHistory = useRefinementHistory(historyRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "perspective-culture": next }), emptyHistoryRefinements);
+  const nightlifeHistory = useRefinementHistory(nightlifeRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "perspective-nightlife": next }), emptyNightlifeRefinements);
   const searching = search.status === "searching" || search.status === "resolving";
   const canWiden = filters.travelRange !== "worldwide";
   const isExtreme = filters.depth === "meaning-extreme";
@@ -194,19 +155,8 @@ export function ResultsScreen({
                 : search.found,
     [establishedRefinements, extremeRefinements, hiddenRefinements, historyRefinements, isEstablished, isExtreme, isHidden, isHistory, isNightlife, isStandard, nightlifeRefinements, search.found, standardRefinements],
   );
-  const visiblePlaces = isExtreme
-    ? ranked.slice(0, visibleExtremeResults)
-    : isStandard
-      ? ranked.slice(0, visibleStandardResults)
-      : isHidden
-        ? ranked.slice(0, visibleHiddenResults)
-        : isEstablished
-          ? ranked.slice(0, visibleEstablishedResults)
-          : isHistory
-            ? ranked.slice(0, visibleHistoryResults)
-            : isNightlife
-              ? ranked.slice(0, visibleNightlifeResults)
-              : ranked;
+  const hasRankedDepth = isExtreme || isStandard || isHidden || isEstablished || isHistory || isNightlife;
+  const visiblePlaces = hasRankedDepth ? ranked.slice(0, visibleResults) : ranked;
 
   if (searching) {
     return (
@@ -354,45 +304,45 @@ export function ResultsScreen({
         </div>
       )}
 
-      {isExtreme && ranked.length > visibleExtremeResults && (
+      {isExtreme && ranked.length > visibleResults && (
         <div className="show-more-results">
-          <p>Showing {visibleExtremeResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleExtremeResultsChange(visibleExtremeResults + 12)}>Show more</button>
+          <p>Showing {visibleResults} of {ranked.length}</p>
+          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
         </div>
       )}
 
-      {isStandard && ranked.length > visibleStandardResults && (
+      {isStandard && ranked.length > visibleResults && (
         <div className="show-more-results">
-          <p>Showing {visibleStandardResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleStandardResultsChange(visibleStandardResults + 12)}>Show more</button>
+          <p>Showing {visibleResults} of {ranked.length}</p>
+          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
         </div>
       )}
 
-      {isHidden && ranked.length > visibleHiddenResults && (
+      {isHidden && ranked.length > visibleResults && (
         <div className="show-more-results">
-          <p>Showing {visibleHiddenResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleHiddenResultsChange(visibleHiddenResults + 12)}>Show more</button>
+          <p>Showing {visibleResults} of {ranked.length}</p>
+          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
         </div>
       )}
 
-      {isEstablished && ranked.length > visibleEstablishedResults && (
+      {isEstablished && ranked.length > visibleResults && (
         <div className="show-more-results">
-          <p>Showing {visibleEstablishedResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleEstablishedResultsChange(visibleEstablishedResults + 12)}>Show more</button>
+          <p>Showing {visibleResults} of {ranked.length}</p>
+          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
         </div>
       )}
 
-      {isHistory && ranked.length > visibleHistoryResults && (
+      {isHistory && ranked.length > visibleResults && (
         <div className="show-more-results">
-          <p>Showing {visibleHistoryResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleHistoryResultsChange(visibleHistoryResults + 12)}>Show more</button>
+          <p>Showing {visibleResults} of {ranked.length}</p>
+          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
         </div>
       )}
 
-      {isNightlife && ranked.length > visibleNightlifeResults && (
+      {isNightlife && ranked.length > visibleResults && (
         <div className="show-more-results">
-          <p>Showing {visibleNightlifeResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleNightlifeResultsChange(visibleNightlifeResults + 12)}>Show more</button>
+          <p>Showing {visibleResults} of {ranked.length}</p>
+          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
         </div>
       )}
 

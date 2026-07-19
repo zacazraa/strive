@@ -59,6 +59,15 @@ export interface NightlifeRefinements {
   layouts: NightlifeLayoutFilter[];
 }
 
+export interface RefinementsByDepth {
+  "meaning-extreme": ExtremeRefinements;
+  "meaning-moderate": StandardRefinements;
+  "peace-disappear": HiddenRefinements;
+  "peace-exhale": EstablishedRefinements;
+  "perspective-culture": HistoryRefinements;
+  "perspective-nightlife": NightlifeRefinements;
+}
+
 export interface Filters {
   origin: string;
   desire: Desire | null;
