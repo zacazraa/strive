@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { DiscoveredPlace, Filters } from "../types";
 import { fmtMoney } from "../engine/format";
-import { haversineKm, resolveAirport, type Airport } from "../engine/airports";
-import { estimateTravelHours, formatTravelHours } from "../engine/travel";
+import { resolveAirport, type Airport } from "../engine/airports";
+import { estimateGatewayFlightHours, formatTravelHours } from "../engine/travel";
 import { usePlacePhoto } from "../engine/placePhoto";
 import { SiteFooter } from "./SiteFooter";
 
@@ -23,10 +23,11 @@ export function PlaceScreen({ place, filters, onBack }: Props) {
     resolveAirport(filters.origin).then((airport) => { if (alive) setOriginAirport(airport); });
     return () => { alive = false; };
   }, [filters.origin]);
-  const airportDistance = originAirport && place.gateway
-    ? Math.round(haversineKm(originAirport.lat, originAirport.lon, place.lat, place.lon))
-    : null;
-  const roughAirHours = airportDistance ? estimateTravelHours(airportDistance) : place.estimatedTravelHours;
+  const roughAirHours = estimateGatewayFlightHours(
+    originAirport,
+    place.gateway,
+    place.estimatedTravelHours,
+  );
   const adventure = place.matchPath.startsWith("adventure_") ? place.kb.adventureProfile : undefined;
   return (
     <main className="place-page">

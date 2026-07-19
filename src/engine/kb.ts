@@ -70,6 +70,8 @@ async function practicalGateway(place: CuratedPlace) {
     iata: airport.iata,
     city: airport.city,
     country: airport.country,
+    lat: airport.lat,
+    lon: airport.lon,
     distanceKm: Math.round(
       haversineKm(place.coords.lat, place.coords.lon, airport.lat, airport.lon),
     ),

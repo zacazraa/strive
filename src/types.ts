@@ -81,7 +81,14 @@ export interface DiscoveredPlace {
   tagline: string;
   lat: number;
   lon: number;
-  gateway: { iata: string; city: string; country: string; distanceKm: number } | null;
+  gateway: {
+    iata: string;
+    city: string;
+    country: string;
+    lat: number;
+    lon: number;
+    distanceKm: number;
+  } | null;
   kb: CuratedPlace;
   matchPath: MatchPath;
   distanceFromOriginKm: number | null;
