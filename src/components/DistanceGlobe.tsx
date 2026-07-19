@@ -4,12 +4,12 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import world from "world-atlas/countries-110m.json";
 import type { Airport } from "../engine/airports";
-import { continentForLocation, continentForMapId } from "../engine/range";
+import { continentForLocation, continentForMapId, RANGE_KM } from "../engine/range";
 import type { TravelRange } from "../types";
 
 const SIZE = 640;
 const EARTH_RADIUS_KM = 6371;
-const RING_RADII = [1500, 4000] as const;
+const RING_RADII = [RANGE_KM.nearby, RANGE_KM.regional] as const;
 
 type WorldFeature = GeoJSON.Feature<GeoJSON.Geometry, { name?: string }>;
 

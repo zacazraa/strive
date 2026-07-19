@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getRangeAvailability, searchKb } from "../src/engine/kb";
+import { TRAVEL_RANGES } from "../src/data/filters";
+import { formatRangeDistance, RANGE_KM } from "../src/engine/range";
 import type { Filters, TravelRange } from "../src/types";
 
 const ranges: TravelRange[] = ["nearby", "regional", "continent", "worldwide"];
+
+test("range filters derive their limits and display copy from the search thresholds", () => {
+  const byId = Object.fromEntries(TRAVEL_RANGES.map((range) => [range.id, range]));
+  for (const range of ranges) assert.equal(byId[range].maxKm, RANGE_KM[range]);
+  assert.equal(byId.nearby.description, `Within ${formatRangeDistance("nearby")}`);
+  assert.equal(byId.regional.description, `Within ${formatRangeDistance("regional")}`);
+  assert.equal(byId.nearby.description, "Within 1,500 km");
+  assert.equal(byId.regional.description, "Within 4,000 km");
+});
 
 async function countsFromFullSearches(filters: Filters): Promise<Record<TravelRange, number>> {
   const results = await Promise.all(

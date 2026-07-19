@@ -1,4 +1,5 @@
 import type { Depth, Desire, TravelRange } from "../types";
+import { formatRangeDistance, RANGE_KM } from "../engine/range";
 
 export const DESIRES: { id: Desire; label: string; description: string }[] = [
   { id: "meaning", label: "Adventure", description: "Earn the experience." },
@@ -22,8 +23,8 @@ export const DEPTHS: Record<Desire, { id: Depth; label: string; description: str
 };
 
 export const TRAVEL_RANGES: { id: TravelRange; label: string; description: string; maxKm: number | null }[] = [
-  { id: "nearby", label: "Nearby", description: "Within 1,500 km", maxKm: 1500 },
-  { id: "regional", label: "Wider region", description: "Within 4,000 km", maxKm: 4000 },
+  { id: "nearby", label: "Nearby", description: `Within ${formatRangeDistance("nearby")}`, maxKm: RANGE_KM.nearby },
+  { id: "regional", label: "Wider region", description: `Within ${formatRangeDistance("regional")}`, maxKm: RANGE_KM.regional },
   { id: "continent", label: "Same continent", description: "Anywhere on your continent", maxKm: null },
   { id: "worldwide", label: "Worldwide", description: "Search the whole world", maxKm: null },
 ];

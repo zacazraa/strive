@@ -1,12 +1,16 @@
 import type { TravelRange } from "../types";
 import { COUNTRY_CONTINENTS, MAP_CONTINENTS, type Continent } from "../data/countryContinents";
 
-export const RANGE_KM: Record<TravelRange, number | null> = {
+export const RANGE_KM = {
   nearby: 1500,
   regional: 4000,
   continent: null,
   worldwide: null,
-};
+} as const satisfies Record<TravelRange, number | null>;
+
+export function formatRangeDistance(range: "nearby" | "regional"): string {
+  return `${RANGE_KM[range].toLocaleString("en-US")} km`;
+}
 
 function normalize(value: string): string {
   return value.toLowerCase().normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
