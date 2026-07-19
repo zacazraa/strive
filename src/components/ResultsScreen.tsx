@@ -168,17 +168,29 @@ export function ResultsScreen({
   const isNightlife = filters.depth === "perspective-nightlife";
   const ranked = useMemo(
     () => isExtreme
-      ? rankExtremePlaces(search.found, extremeRefinements)
+      ? hasExtremeRefinements(extremeRefinements)
+        ? rankExtremePlaces(search.found, extremeRefinements)
+        : search.found
       : isStandard
-        ? rankStandardPlaces(search.found, standardRefinements)
+        ? hasStandardRefinements(standardRefinements)
+          ? rankStandardPlaces(search.found, standardRefinements)
+          : search.found
         : isHidden
-          ? rankHiddenPlaces(search.found, hiddenRefinements)
+          ? hasHiddenRefinements(hiddenRefinements)
+            ? rankHiddenPlaces(search.found, hiddenRefinements)
+            : search.found
           : isEstablished
-            ? rankEstablishedPlaces(search.found, establishedRefinements)
+            ? hasEstablishedRefinements(establishedRefinements)
+              ? rankEstablishedPlaces(search.found, establishedRefinements)
+              : search.found
             : isHistory
-              ? rankHistoryPlaces(search.found, historyRefinements)
+              ? hasHistoryRefinements(historyRefinements)
+                ? rankHistoryPlaces(search.found, historyRefinements)
+                : search.found
               : isNightlife
-                ? rankNightlifePlaces(search.found, nightlifeRefinements)
+                ? hasNightlifeRefinements(nightlifeRefinements)
+                  ? rankNightlifePlaces(search.found, nightlifeRefinements)
+                  : search.found
                 : search.found,
     [establishedRefinements, extremeRefinements, hiddenRefinements, historyRefinements, isEstablished, isExtreme, isHidden, isHistory, isNightlife, isStandard, nightlifeRefinements, search.found, standardRefinements],
   );
