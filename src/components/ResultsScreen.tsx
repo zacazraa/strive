@@ -123,6 +123,19 @@ export function ResultsScreen({
   const isEstablished = filters.depth === "peace-exhale";
   const isHistory = filters.depth === "perspective-culture";
   const isNightlife = filters.depth === "perspective-nightlife";
+  const activeRefinement = isExtreme
+    ? { groups: activeExtremeGroups(extremeRefinements), canUndo: extremeHistory.last != null, undo: extremeHistory.undo, clear: extremeHistory.clear }
+    : isStandard
+      ? { groups: activeStandardGroups(standardRefinements), canUndo: standardHistory.last != null, undo: standardHistory.undo, clear: standardHistory.clear }
+      : isHidden
+        ? { groups: activeHiddenGroups(hiddenRefinements), canUndo: hiddenHistory.last != null, undo: hiddenHistory.undo, clear: hiddenHistory.clear }
+        : isEstablished
+          ? { groups: activeEstablishedGroups(establishedRefinements), canUndo: establishedHistory.last != null, undo: establishedHistory.undo, clear: establishedHistory.clear }
+          : isHistory
+            ? { groups: activeHistoryGroups(historyRefinements), canUndo: historyHistory.last != null, undo: historyHistory.undo, clear: historyHistory.clear }
+            : isNightlife
+              ? { groups: activeNightlifeGroups(nightlifeRefinements), canUndo: nightlifeHistory.last != null, undo: nightlifeHistory.undo, clear: nightlifeHistory.clear }
+              : null;
   const ranked = useMemo(
     () => filters.depth && hasRefinementsForDepth(filters.depth, refinementsByDepth)
       ? rankPlacesForDepth(filters.depth, search.found, refinementsByDepth)
@@ -246,29 +259,14 @@ export function ResultsScreen({
         </RefinementPanel>
       )}
 
-      {(isExtreme || isStandard || isHidden || isEstablished || isHistory || isNightlife) && search.found.length > 0 && ranked.length === 0 ? (
+      {activeRefinement && search.found.length > 0 && ranked.length === 0 ? (
         <section className="refinement-empty-state">
           <p className="eyebrow">No exact fit</p>
           <h2>These refinements do not overlap.</h2>
-          <p>Your selected {(isExtreme
-            ? activeExtremeGroups(extremeRefinements)
-            : isStandard
-              ? activeStandardGroups(standardRefinements)
-              : isHidden
-                ? activeHiddenGroups(hiddenRefinements)
-                : isEstablished
-                  ? activeEstablishedGroups(establishedRefinements)
-                  : isHistory
-                    ? activeHistoryGroups(historyRefinements)
-                    : activeNightlifeGroups(nightlifeRefinements)).join(", ")} constraints leave no matching place. Your choices are still selected.</p>
+          <p>Your selected {activeRefinement.groups.join(", ")} constraints leave no matching place. Your choices are still selected.</p>
           <div className="empty-actions">
-            {isExtreme && extremeHistory.last && <button className="btn-secondary" onClick={extremeHistory.undo}>Undo last change</button>}
-            {isStandard && standardHistory.last && <button className="btn-secondary" onClick={standardHistory.undo}>Undo last change</button>}
-            {isHidden && hiddenHistory.last && <button className="btn-secondary" onClick={hiddenHistory.undo}>Undo last change</button>}
-            {isEstablished && establishedHistory.last && <button className="btn-secondary" onClick={establishedHistory.undo}>Undo last change</button>}
-            {isHistory && historyHistory.last && <button className="btn-secondary" onClick={historyHistory.undo}>Undo last change</button>}
-            {isNightlife && nightlifeHistory.last && <button className="btn-secondary" onClick={nightlifeHistory.undo}>Undo last change</button>}
-            <button className="text-button" onClick={isExtreme ? extremeHistory.clear : isStandard ? standardHistory.clear : isHidden ? hiddenHistory.clear : isEstablished ? establishedHistory.clear : isHistory ? historyHistory.clear : nightlifeHistory.clear}>Clear all</button>
+            {activeRefinement.canUndo && <button className="btn-secondary" onClick={activeRefinement.undo}>Undo last change</button>}
+            <button className="text-button" onClick={activeRefinement.clear}>Clear all</button>
           </div>
         </section>
       ) : (
