@@ -47,31 +47,17 @@ export function ExploreApp({ filters, onChange }: Props) {
   const [visibleHistoryResults, setVisibleHistoryResults] = useState(12);
   const [nightlifeRefinements, setNightlifeRefinements] = useState<NightlifeRefinements>(emptyNightlifeRefinements);
   const [visibleNightlifeResults, setVisibleNightlifeResults] = useState(12);
-  // Places shown in any earlier batch this session — excluded from re-searches
-  // so "Search again" genuinely brings new places.
-  const shownNames = useRef<string[]>([]);
   // Bumped per search run; stale async callbacks compare against it and bail.
   const runToken = useRef(0);
 
-  const runSearch = (searchFilters: Filters = filters, keepCurrent = false) => {
+  const runSearch = (searchFilters: Filters = filters) => {
     const token = ++runToken.current;
-    const previous = keepCurrent ? search.found : [];
-    const isExtreme = searchFilters.depth === "meaning-extreme";
-    const isStandard = searchFilters.depth === "meaning-moderate";
-    const isRankedPeace = searchFilters.depth === "peace-disappear" || searchFilters.depth === "peace-exhale";
-    const isRankedCulture = searchFilters.depth === "perspective-culture" || searchFilters.depth === "perspective-nightlife";
-    const isRanked = isExtreme || isStandard || isRankedPeace || isRankedCulture;
-    const previousOrder = isRanked ? [] : search.found.map((place) => place.name);
-    setSearch({ found: previous, status: "searching", progress: { found: 0, total: 0 } });
-    searchKb(searchFilters, isRanked ? [] : shownNames.current, previousOrder)
+    setSearch({ found: [], status: "searching", progress: { found: 0, total: 0 } });
+    searchKb(searchFilters)
       .then(async (found) => {
         if (runToken.current !== token) return;
-        if (keepCurrent && found.length === 0) {
-          setSearch({ found: previous, status: "exhausted", progress: { found: 0, total: 0 } });
-          return;
-        }
         setSearch({ found, status: "resolving", progress: { found: 0, total: found.length } });
-        const preloadPlaces = isRanked ? found.slice(0, 12) : found;
+        const preloadPlaces = found.slice(0, 12);
         await Promise.allSettled(preloadPlaces.map((place) => preloadPlacePhoto({
           directUrl: place.kb.heroPhotoUrl,
           creditUrl: place.kb.photoCreditUrl,
@@ -80,7 +66,6 @@ export function ExploreApp({ filters, onChange }: Props) {
           lon: place.lon,
         })));
         if (runToken.current !== token) return;
-        if (!isRanked) shownNames.current.push(...found.map((p) => p.name));
         setSearch({ found, status: "done", progress: { found: found.length, total: found.length } });
       })
       .catch(() => {
@@ -89,7 +74,6 @@ export function ExploreApp({ filters, onChange }: Props) {
   };
 
   const generate = (completedFilters: Filters = filters) => {
-    shownNames.current = [];
     setExtremeRefinements(emptyExtremeRefinements());
     setVisibleExtremeResults(12);
     setStandardRefinements(emptyStandardRefinements());
@@ -109,7 +93,6 @@ export function ExploreApp({ filters, onChange }: Props) {
 
   const resetToStart = () => {
     runToken.current += 1;
-    shownNames.current = [];
     setExtremeRefinements(emptyExtremeRefinements());
     setVisibleExtremeResults(12);
     setStandardRefinements(emptyStandardRefinements());
@@ -132,7 +115,6 @@ export function ExploreApp({ filters, onChange }: Props) {
 
   const returnHome = () => {
     runToken.current += 1;
-    shownNames.current = [];
     setExtremeRefinements(emptyExtremeRefinements());
     setVisibleExtremeResults(12);
     setStandardRefinements(emptyStandardRefinements());
@@ -209,7 +191,7 @@ export function ExploreApp({ filters, onChange }: Props) {
             setVisibleNightlifeResults(12);
           }}
           onVisibleNightlifeResultsChange={setVisibleNightlifeResults}
-          onSearchAgain={() => runSearch(filters, true)}
+          onRetry={() => runSearch(filters)}
           onReset={resetToStart}
           onHome={returnHome}
           onWidenDistance={() => {
@@ -220,7 +202,6 @@ export function ExploreApp({ filters, onChange }: Props) {
                 : "worldwide";
             const widened = { ...filters, travelRange: next };
             onChange(() => widened);
-            shownNames.current = [];
             runSearch(widened);
           }}
           onOpenPlace={(place) => {

@@ -18,7 +18,7 @@ test("range filters derive their limits and display copy from the search thresho
 
 async function countsFromFullSearches(filters: Filters): Promise<Record<TravelRange, number>> {
   const results = await Promise.all(
-    ranges.map((travelRange) => searchKb({ ...filters, travelRange }, [])),
+    ranges.map((travelRange) => searchKb({ ...filters, travelRange })),
   );
   return Object.fromEntries(
     ranges.map((travelRange, index) => [travelRange, results[index].length]),
@@ -40,4 +40,18 @@ test("single-pass range availability matches complete searches", async () => {
       `${filters.origin} ${filters.depth}`,
     );
   }
+});
+
+test("search requires the category depth selected by the wizard", async () => {
+  const incomplete: Filters = {
+    origin: "PRG",
+    desire: "meaning",
+    depth: null,
+    travelRange: "worldwide",
+  };
+  assert.deepEqual(await searchKb(incomplete), []);
+  assert.deepEqual(
+    await getRangeAvailability(incomplete),
+    { nearby: 0, regional: 0, continent: 0, worldwide: 0 },
+  );
 });

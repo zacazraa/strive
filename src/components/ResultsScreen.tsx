@@ -58,7 +58,7 @@ import {
 import { usePlacePhoto } from "../engine/placePhoto";
 import { SiteFooter } from "./SiteFooter";
 
-export type SearchStatus = "idle" | "searching" | "resolving" | "done" | "error" | "exhausted";
+export type SearchStatus = "idle" | "searching" | "resolving" | "done" | "error";
 export interface SearchState { found: DiscoveredPlace[]; status: SearchStatus; progress: { found: number; total: number }; }
 
 interface Props {
@@ -88,7 +88,7 @@ interface Props {
   visibleNightlifeResults: number;
   onNightlifeRefinementsChange: (next: NightlifeRefinements) => void;
   onVisibleNightlifeResultsChange: (next: number) => void;
-  onSearchAgain: () => void;
+  onRetry: () => void;
   onOpenPlace: (place: DiscoveredPlace) => void;
   onBack: () => void;
   onReset: () => void;
@@ -145,7 +145,7 @@ export function ResultsScreen({
   visibleNightlifeResults,
   onNightlifeRefinementsChange,
   onVisibleNightlifeResultsChange,
-  onSearchAgain,
+  onRetry,
   onOpenPlace,
   onBack,
   onReset,
@@ -218,7 +218,7 @@ export function ResultsScreen({
         <p className="results-context">{describeFilters(filters)}</p>
       </header>
 
-      {search.status === "error" && <div className="empty-state"><h2>We could not load the collection.</h2><button className="btn-secondary" onClick={onSearchAgain}>Try again</button></div>}
+      {search.status === "error" && <div className="empty-state"><h2>We could not load the collection.</h2><button className="btn-secondary" onClick={onRetry}>Try again</button></div>}
       {search.status === "done" && search.found.length === 0 && <div className="empty-state">
         <p className="eyebrow">Keep the feeling</p>
         <h2>No place in the collection fits this distance yet.</h2>
@@ -390,7 +390,7 @@ export function ResultsScreen({
         </div>
       )}
 
-      {(search.status === "done" || search.status === "exhausted") && ranked.length > 0 && (
+      {search.status === "done" && ranked.length > 0 && (
         <>
           <section className="more-discoveries">
             <p>Choose another direction</p>

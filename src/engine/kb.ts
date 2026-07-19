@@ -2,7 +2,6 @@ import data from "../data/kb/destinations.json";
 import type {
   CuratedPlace,
   Depth,
-  Desire,
   DiscoveredPlace,
   Filters,
   KnowledgeBase,
@@ -32,37 +31,6 @@ const DEPTH_TO_PATH: Record<Depth, MatchPath> = {
   "perspective-nightlife": "culture_nightlife",
 };
 
-const DESIRE_PATHS: Record<Desire, MatchPath[]> = {
-  meaning: ["adventure_extreme", "adventure_standard"],
-  peace: ["peace_hidden", "peace_established"],
-  perspective: ["culture_history", "culture_nightlife"],
-};
-
-function requestedPaths(filters: Filters): MatchPath[] {
-  if (filters.depth) return [DEPTH_TO_PATH[filters.depth]];
-  return filters.desire ? DESIRE_PATHS[filters.desire] : knowledgeBase.choices.map((choice) => choice.path);
-}
-
-function randomOrder<T extends { place: { name: string } }>(items: T[], previousOrder: string[] = []): T[] {
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
-  }
-
-  // A shuffle can theoretically reproduce the previous sequence. If that
-  // happens, force a visible change so repeating the same search never feels
-  // fixed or ranked.
-  if (
-    result.length > 1
-    && previousOrder.length === result.length
-    && result.every(({ place }, index) => place.name === previousOrder[index])
-  ) {
-    [result[0], result[1]] = [result[1], result[0]];
-  }
-  return result;
-}
-
 async function practicalGateway(place: CuratedPlace) {
   const airport = await resolveAirport(place.gatewayIata);
   if (!airport) return null;
@@ -83,20 +51,14 @@ async function practicalGateway(place: CuratedPlace) {
  * daily budget all come from the generated Excel dataset. Airport coordinates
  * are used only to apply the user's distance tolerance to those candidates.
  */
-export async function searchKb(
-  filters: Filters,
-  excludeNames: string[],
-  previousOrder: string[] = [],
-): Promise<DiscoveredPlace[]> {
-  const excluded = new Set(excludeNames.map((name) => name.toLowerCase()));
+export async function searchKb(filters: Filters): Promise<DiscoveredPlace[]> {
+  if (!filters.depth) return [];
   const origin = await resolveAirport(filters.origin);
-  const paths = requestedPaths(filters);
+  const requestedPath = DEPTH_TO_PATH[filters.depth];
 
   const candidates = knowledgeBase.places
-    .filter((place) => !excluded.has(place.name.toLowerCase()))
     .flatMap((place) => {
-      const matchPath = paths.find((path) => place.matchPaths.includes(path));
-      if (!matchPath) return [];
+      if (!place.matchPaths.includes(requestedPath)) return [];
       const distance = origin
         ? haversineKm(origin.lat, origin.lon, place.coords.lat, place.coords.lon)
         : null;
@@ -109,7 +71,7 @@ export async function searchKb(
         origin ? { lat: origin.lat, lon: origin.lon } : null,
         place.coords,
       )) return [];
-      return [{ place, matchPath, distanceFromOriginKm: distance == null ? null : Math.round(distance), estimatedTravelHours }];
+      return [{ place, matchPath: requestedPath, distanceFromOriginKm: distance == null ? null : Math.round(distance), estimatedTravelHours }];
     });
 
   // Return the complete matching collection. The knowledge base is curated,
@@ -121,11 +83,8 @@ export async function searchKb(
   const isEstablished = filters.depth === "peace-exhale";
   const isHistory = filters.depth === "perspective-culture";
   const isNightlife = filters.depth === "perspective-nightlife";
-  const isRanked = isExtreme || isStandard || isHidden || isEstablished || isHistory || isNightlife;
-  const picked = isRanked ? candidates : randomOrder(candidates, previousOrder);
-
   const discovered = await Promise.all(
-    picked.map(async ({ place, matchPath, distanceFromOriginKm, estimatedTravelHours }) => {
+    candidates.map(async ({ place, matchPath, distanceFromOriginKm, estimatedTravelHours }) => {
       const gateway = await practicalGateway(place);
       return {
         id: `kb-${place.id}`,
@@ -161,8 +120,9 @@ export async function searchKb(
 export async function getRangeAvailability(
   filters: Filters,
 ): Promise<Record<"nearby" | "regional" | "continent" | "worldwide", number>> {
+  if (!filters.depth) return { nearby: 0, regional: 0, continent: 0, worldwide: 0 };
   const origin = await resolveAirport(filters.origin);
-  const paths = requestedPaths(filters);
+  const requestedPath = DEPTH_TO_PATH[filters.depth];
   const ranges = ["nearby", "regional", "continent", "worldwide"] as const;
   const counts: Record<(typeof ranges)[number], number> = {
     nearby: 0,
@@ -172,7 +132,7 @@ export async function getRangeAvailability(
   };
 
   for (const place of knowledgeBase.places) {
-    if (!paths.some((path) => place.matchPaths.includes(path))) continue;
+    if (!place.matchPaths.includes(requestedPath)) continue;
     const distance = origin
       ? haversineKm(origin.lat, origin.lon, place.coords.lat, place.coords.lon)
       : null;
