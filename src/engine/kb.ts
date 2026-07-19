@@ -161,16 +161,32 @@ export async function searchKb(
 export async function getRangeAvailability(
   filters: Filters,
 ): Promise<Record<"nearby" | "regional" | "continent" | "worldwide", number>> {
-  const [nearby, regional, continent, worldwide] = await Promise.all([
-    searchKb({ ...filters, travelRange: "nearby" }, []),
-    searchKb({ ...filters, travelRange: "regional" }, []),
-    searchKb({ ...filters, travelRange: "continent" }, []),
-    searchKb({ ...filters, travelRange: "worldwide" }, []),
-  ]);
-  return {
-    nearby: nearby.length,
-    regional: regional.length,
-    continent: continent.length,
-    worldwide: worldwide.length,
+  const origin = await resolveAirport(filters.origin);
+  const paths = requestedPaths(filters);
+  const ranges = ["nearby", "regional", "continent", "worldwide"] as const;
+  const counts: Record<(typeof ranges)[number], number> = {
+    nearby: 0,
+    regional: 0,
+    continent: 0,
+    worldwide: 0,
   };
+
+  for (const place of knowledgeBase.places) {
+    if (!paths.some((path) => place.matchPaths.includes(path))) continue;
+    const distance = origin
+      ? haversineKm(origin.lat, origin.lon, place.coords.lat, place.coords.lon)
+      : null;
+    for (const range of ranges) {
+      if (rangeIncludes(
+        range,
+        distance,
+        origin?.country ?? null,
+        place.country,
+        origin ? { lat: origin.lat, lon: origin.lon } : null,
+        place.coords,
+      )) counts[range] += 1;
+    }
+  }
+
+  return counts;
 }

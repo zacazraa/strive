@@ -12,6 +12,7 @@ export interface Airport {
 }
 
 let cache: Airport[] | null = null;
+let airportByIata: Map<string, Airport> | null = null;
 
 const locationAliases: Record<string, string> = {
   "north carolina": "CLT", "south carolina": "CHS", "new york": "JFK",
@@ -26,6 +27,10 @@ async function loadAirports(): Promise<Airport[]> {
   if (cache) return cache;
   const mod = await import("../data/airports.json");
   cache = mod.default as Airport[];
+  airportByIata = new Map<string, Airport>();
+  for (const airport of cache) {
+    if (!airportByIata.has(airport.iata)) airportByIata.set(airport.iata, airport);
+  }
   return cache;
 }
 
@@ -83,11 +88,11 @@ export async function resolveAirport(text: string): Promise<Airport | null> {
   const airports = await loadAirports();
   const alias = locationAliases[q];
   if (alias) {
-    const byAlias = airports.find((a) => a.iata === alias);
+    const byAlias = airportByIata?.get(alias);
     if (byAlias) return byAlias;
   }
   if (/^[a-z]{3}$/.test(q)) {
-    const byCode = airports.find((a) => a.iata.toLowerCase() === q);
+    const byCode = airportByIata?.get(q.toUpperCase());
     if (byCode) return byCode;
   }
   const byCity = airports.find((a) => a.city.toLowerCase().includes(q));
