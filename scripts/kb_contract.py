@@ -343,8 +343,10 @@ def validate_category_evidence(path, evidence, country=""):
             errors.append("Peace Established must name a precise comfortable base")
 
     elif path == "culture_history":
-        if clean(evidence.get("Europe")) != "Yes" or not country_is_europe(country):
-            errors.append("Culture History must be located in Europe")
+        if clean(evidence.get("Europe")) not in YES_NO:
+            errors.append("Culture History Europe flag must be Yes or No")
+        elif (clean(evidence.get("Europe")) == "Yes") != country_is_europe(country):
+            errors.append("Culture History Europe flag must match the destination country")
         if clean(evidence.get("Place scope")) not in {"Town/village", "District", "Site complex"}:
             errors.append("Culture History must name a town, district or substantial site complex")
         if clean(evidence.get("Historical depth")) != "High":
@@ -365,8 +367,10 @@ def validate_category_evidence(path, evidence, country=""):
         ))
 
     elif path == "culture_nightlife":
-        if clean(evidence.get("Europe")) != "Yes" or not country_is_europe(country):
-            errors.append("Culture Nightlife must be located in Europe")
+        if clean(evidence.get("Europe")) not in YES_NO:
+            errors.append("Culture Nightlife Europe flag must be Yes or No")
+        elif (clean(evidence.get("Europe")) == "Yes") != country_is_europe(country):
+            errors.append("Culture Nightlife Europe flag must match the destination country")
         nightlife_scope = clean(evidence.get("Place scope"))
         if nightlife_scope not in NIGHTLIFE_SCOPES:
             errors.append("Culture Nightlife Place scope must be Compact or District")

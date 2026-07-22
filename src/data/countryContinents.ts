@@ -128,6 +128,7 @@ export const COUNTRY_CONTINENTS: Record<string, Continent> = {
   "luxembourg": "Europe",
   "macau": "Asia",
   "macedonia": "Europe",
+  "north macedonia": "Europe",
   "madagascar": "Africa",
   "malawi": "Africa",
   "malaysia": "Asia",

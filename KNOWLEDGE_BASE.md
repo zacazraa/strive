@@ -12,7 +12,9 @@ Research one path across countries rather than completing one country at a time.
 destination may carry multiple exact path keys only when it independently satisfies
 every relevant inclusion rule.
 
-Adventure and Peace research may be worldwide. Both Culture paths are Europe-only.
+All six paths are researched worldwide. (Culture was Europe-only until July 2026;
+the `Europe` evidence column is now a descriptive flag that must match the
+destination country rather than an eligibility gate.)
 Results recommend an exact place and three independent things to do; they do not
 prescribe a day plan, route between venues, or start-to-finish itinerary.
 

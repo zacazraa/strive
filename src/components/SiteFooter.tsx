@@ -14,9 +14,7 @@ export function SiteFooter({ className = "" }: Props) {
         <section className="footer-signup">
           <h2>GO SOMEWHERE DIFFERENT</h2>
           <p>New places, quietly added.</p>
-          <div className="footer-email" aria-label="Newsletter email placeholder">
-            <span>Enter your email address</span><b>→</b>
-          </div>
+          <p className="footer-note">Newsletter coming soon.</p>
         </section>
 
         <button className="footer-top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>

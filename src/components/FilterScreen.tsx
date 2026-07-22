@@ -3,7 +3,16 @@ import type { Depth, Filters, TravelRange } from "../types";
 import { DEPTH_LABELS, DEPTHS, DESIRES, DESIRE_LABELS, TRAVEL_RANGES } from "../data/filters";
 import { resolveStoredAirport, searchAirports, type Airport } from "../engine/airports";
 import { getRangeAvailability } from "../engine/kb";
+import { FEATURED_COUNTRIES } from "../engine/heroCountries";
 import { SiteFooter } from "./SiteFooter";
+
+const HERO_FILM_CREDIT = "Filmed at Song-Köl, Kyrgyzstan — 3,016 m";
+
+const MarqueeRun = () => <span className="hero-marquee-content">
+  {FEATURED_COUNTRIES.map((country) => <span className="hero-marquee-item" key={country.name}>
+    {country.name}<small>{country.coords}</small>
+  </span>)}
+</span>;
 
 const DistanceGlobe = lazy(() => import("./DistanceGlobe").then((module) => ({ default: module.DistanceGlobe })));
 
@@ -171,13 +180,24 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
           <source src="/video/strive-placeholder.mp4" type="video/mp4" />
         </video>
         <span className="video-home-shade" />
+        <div className="hero-marquee" aria-hidden="true">
+          <div className="hero-marquee-track">
+            <MarqueeRun />
+            <MarqueeRun />
+          </div>
+        </div>
         <div className="video-home-copy">
           <button className="logo-home-button hero-logo-button" onClick={returnHome} aria-label="Go to homepage">
             <img className="hero-logo" src="/brand/strive-logo.png" alt="STRIVE" />
           </button>
           <h1>THERE'S MORE TO THE WORLD</h1>
-          <a className="hero-explore" href="#strive-chooser">Explore</a>
+          <p className="hero-sub">Answer three quick questions and we'll surface real places worth going.</p>
+          <a className="hero-explore" href="#strive-chooser">Find your direction</a>
         </div>
+        <span className="hero-film-credit">{HERO_FILM_CREDIT}</span>
+        <a className="hero-scroll-cue" href="#strive-chooser" aria-label="Scroll to begin">
+          <span className="hero-scroll-chevron" aria-hidden="true" />
+        </a>
       </section>
       <section className="chooser-section" id="strive-chooser">
         <div className="chooser-logo-band"><button className="logo-home-button" onClick={returnHome} aria-label="Go to homepage"><img src="/brand/strive-logo-cropped.png" alt="STRIVE" /></button></div>
