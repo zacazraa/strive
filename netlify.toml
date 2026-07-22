@@ -1,0 +1,6 @@
+[build]
+  command = "pip3 install -r requirements.txt && npm run build"
+  publish = "dist"
+
+[build.environment]
+  PYTHON_VERSION = "3.11"
