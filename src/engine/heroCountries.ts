@@ -13,8 +13,7 @@ function formatCoords(lat: number, lon: number): string {
   return `${latLabel} ${lonLabel}`;
 }
 
-/** Every country represented in the curated collection, most-featured first —
-    naturally weighted toward the Balkans, the Alps and Central Asia, where the
+/** Every country represented in the curated collection, most-featured first: naturally weighted toward the Balkans, the Alps and Central Asia, where the
     collection runs deepest. Each carries the coordinates of the centre of its
     curated places, formatted as an expedition-log reference. */
 export const FEATURED_COUNTRIES: { name: string; coords: string }[] = (() => {

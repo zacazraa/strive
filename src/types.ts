@@ -206,6 +206,22 @@ export interface CuratedPlace {
     safetyProfile: string;
     safetyNotes: string;
   };
+  peaceProfile?: {
+    settingTitle: string;
+    settingNotes: string;
+    accessTitle: string;
+    accessNotes: string;
+    cautionTitle: string;
+    cautionNotes: string;
+  };
+  cultureProfile?: {
+    characterTitle: string;
+    characterNotes: string;
+    bestTimeTitle: string;
+    bestTimeNotes: string;
+    cautionTitle: string;
+    cautionNotes: string;
+  };
   recommendationProfiles?: RecommendationProfiles;
   research: {
     status: "researching" | "verified";

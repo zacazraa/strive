@@ -53,7 +53,7 @@ function place(name: string, overrides: Partial<AdventureExtremeRecommendationPr
       tourismLevel: "Low",
       cashEssential: "Useful, not essential",
       primaryLanguage: "English",
-      safetyLevel: "Level 1 — Normal precautions",
+      safetyLevel: "Level 1: Normal precautions",
       finalTransfer: { mode: "Train", costLow: 0, costHigh: 1, currency: "USD", timeEstimate: "1 hr" },
       recommendationProfiles: { adventure_extreme: profile },
       research: { status: "verified", lastVerified: verified },

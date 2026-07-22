@@ -26,7 +26,7 @@ interface Props {
 
 /** Discovery brief → curated results → field-note detail flow.
     Search state lives here so drilling into
-    a place and coming back restores the batch instantly — no re-search. */
+    a place and coming back restores the batch instantly: no re-search. */
 export function ExploreApp({ filters, onChange }: Props) {
   const [screen, setScreen] = useState<Screen>({ name: "filters" });
   const [search, setSearch] = useState<SearchState>({

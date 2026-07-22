@@ -253,6 +253,9 @@ def validate_category_evidence(path, evidence, country=""):
         errors.append("Evidence source URLs requires at least one valid http(s) URL")
     if not clean(evidence.get("Evidence notes")):
         errors.append("Evidence notes are required")
+    for label in ("Evidence notes", "Editorial rationale", "Filter descriptions"):
+        if "—" in clean(evidence.get(label)):
+            errors.append(f"{label} must not contain an em dash")
     if clean(evidence.get("Hero media status")) not in {"Curated", "Dynamic"}:
         errors.append("Hero media status must be Curated or Dynamic")
     if clean(evidence.get("Activity media status")) not in {"Curated distinct", "Dynamic unique variants"}:

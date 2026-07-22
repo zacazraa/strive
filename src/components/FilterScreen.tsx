@@ -6,7 +6,7 @@ import { getRangeAvailability } from "../engine/kb";
 import { FEATURED_COUNTRIES } from "../engine/heroCountries";
 import { SiteFooter } from "./SiteFooter";
 
-const HERO_FILM_CREDIT = "Filmed at Song-Köl, Kyrgyzstan — 3,016 m";
+const HERO_FILM_CREDIT = "Filmed at Song-Köl, Kyrgyzstan, 3,016 m";
 
 const MarqueeRun = () => <span className="hero-marquee-content">
   {FEATURED_COUNTRIES.map((country) => <span className="hero-marquee-item" key={country.name}>
@@ -267,7 +267,7 @@ export function FilterScreen({ filters: f, onChange, onHome, onGenerate }: Props
                   type="button" role="option" aria-selected={index === activeAirportIndex} className={index === activeAirportIndex ? "is-active" : ""}
                   onMouseDown={(e) => e.preventDefault()} onClick={() => void selectAirport(airport)}>
                   <strong>{airport.iata}</strong><span><b>{airport.name}</b><small>{airport.city}, {airport.country}</small></span>
-                </button>) : !checkingAirport && <p className="airport-search-state">No airport found — try a city or IATA code.</p>}
+                </button>) : !checkingAirport && <p className="airport-search-state">No airport found. Try a city or IATA code.</p>}
             </div>}
           </div>
         </> : <div className="airport-selected">

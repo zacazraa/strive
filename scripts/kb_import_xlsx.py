@@ -76,15 +76,27 @@ DESTINATION_HEADERS = [
     "Route evidence type",
     "Route evidence notes",
     "Route source URLs",
+    "Peace setting title",
+    "Peace setting notes",
+    "Peace access title",
+    "Peace access notes",
+    "Peace caution title",
+    "Peace caution notes",
+    "Culture character title",
+    "Culture character notes",
+    "Culture best time title",
+    "Culture best time notes",
+    "Culture caution title",
+    "Culture caution notes",
 ]
 
 ACCESS_VALUES = {"Easy", "Moderate", "Hard"}
 CASH_VALUES = {"Essential", "Strongly recommended", "Useful, not essential", "Rarely needed"}
 SAFETY_VALUES = {
-    "Level 1 — Normal precautions",
-    "Level 2 — Caution",
-    "Level 3 — Reconsider travel",
-    "Level 4 — Do not travel",
+    "Level 1: Normal precautions",
+    "Level 2: Caution",
+    "Level 3: Reconsider travel",
+    "Level 4: Do not travel",
 }
 TOURISM_VALUES = {
     "Low",
@@ -338,8 +350,22 @@ def main():
         route_evidence_type = text(row["Route evidence type"])
         route_evidence_notes = text(row["Route evidence notes"])
         route_sources = source_urls(row["Route source URLs"])
+        peace_setting_title = text(row["Peace setting title"])
+        peace_setting_notes = text(row["Peace setting notes"])
+        peace_access_title = text(row["Peace access title"])
+        peace_access_notes = text(row["Peace access notes"])
+        peace_caution_title = text(row["Peace caution title"])
+        peace_caution_notes = text(row["Peace caution notes"])
+        culture_character_title = text(row["Culture character title"])
+        culture_character_notes = text(row["Culture character notes"])
+        culture_best_time_title = text(row["Culture best time title"])
+        culture_best_time_notes = text(row["Culture best time notes"])
+        culture_caution_title = text(row["Culture caution title"])
+        culture_caution_notes = text(row["Culture caution notes"])
         match_paths = [item.strip() for item in text(row["Match paths"]).split(",") if item.strip()]
         is_adventure = any(path.startswith("adventure_") for path in match_paths)
+        is_peace = any(path in {"peace_hidden", "peace_established"} for path in match_paths)
+        is_culture = any(path in {"culture_history", "culture_nightlife"} for path in match_paths)
         extreme_evidence = category_evidence.get((name, "adventure_extreme")) if "adventure_extreme" in match_paths else None
         standard_evidence = category_evidence.get((name, "adventure_standard")) if "adventure_standard" in match_paths else None
         hidden_evidence = category_evidence.get((name, "peace_hidden")) if "peace_hidden" in match_paths else None
@@ -441,6 +467,38 @@ def main():
             adventure_safety_notes,
         )):
             row_errors.append("all six Adventure overview fields are required for an Adventure destination")
+        if is_peace and not all((
+            peace_setting_title,
+            peace_setting_notes,
+            peace_access_title,
+            peace_access_notes,
+            peace_caution_title,
+            peace_caution_notes,
+        )):
+            row_errors.append("all six Peace overview fields are required for a Peace destination")
+        if is_culture and not all((
+            culture_character_title,
+            culture_character_notes,
+            culture_best_time_title,
+            culture_best_time_notes,
+            culture_caution_title,
+            culture_caution_notes,
+        )):
+            row_errors.append("all six Culture overview fields are required for a Culture destination")
+        for label, value in (
+            ("One-line hook", hook), ("Things to do", text(row["Things to do"])),
+            ("Adventure hike notes", adventure_hike_notes), ("Adventure remoteness notes", adventure_remoteness_notes),
+            ("Adventure safety profile", adventure_safety_profile), ("Adventure safety notes", adventure_safety_notes),
+            ("Seasonality / closures", seasonality_closures), ("Route evidence notes", route_evidence_notes),
+            ("Peace setting title", peace_setting_title), ("Peace setting notes", peace_setting_notes),
+            ("Peace access title", peace_access_title), ("Peace access notes", peace_access_notes),
+            ("Peace caution title", peace_caution_title), ("Peace caution notes", peace_caution_notes),
+            ("Culture character title", culture_character_title), ("Culture character notes", culture_character_notes),
+            ("Culture best time title", culture_best_time_title), ("Culture best time notes", culture_best_time_notes),
+            ("Culture caution title", culture_caution_title), ("Culture caution notes", culture_caution_notes),
+        ):
+            if "—" in value:
+                row_errors.append(f"{label} must not contain an em dash")
 
         if research_status == "Verified":
             if not last_verified:
@@ -592,6 +650,22 @@ def main():
                 "safetyProfile": adventure_safety_profile,
                 "safetyNotes": adventure_safety_notes,
             }} if is_adventure else {}),
+            **({"peaceProfile": {
+                "settingTitle": peace_setting_title,
+                "settingNotes": peace_setting_notes,
+                "accessTitle": peace_access_title,
+                "accessNotes": peace_access_notes,
+                "cautionTitle": peace_caution_title,
+                "cautionNotes": peace_caution_notes,
+            }} if is_peace else {}),
+            **({"cultureProfile": {
+                "characterTitle": culture_character_title,
+                "characterNotes": culture_character_notes,
+                "bestTimeTitle": culture_best_time_title,
+                "bestTimeNotes": culture_best_time_notes,
+                "cautionTitle": culture_caution_title,
+                "cautionNotes": culture_caution_notes,
+            }} if is_culture else {}),
             **({"recommendationProfiles": recommendation_profiles} if recommendation_profiles else {}),
             "research": {
                 "status": research_status.lower().replace(" ", "-"),

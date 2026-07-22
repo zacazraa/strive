@@ -29,6 +29,8 @@ export function PlaceScreen({ place, filters, onBack }: Props) {
     place.estimatedTravelHours,
   );
   const adventure = place.matchPath.startsWith("adventure_") ? place.kb.adventureProfile : undefined;
+  const peace = place.matchPath.startsWith("peace_") ? place.kb.peaceProfile : undefined;
+  const culture = place.matchPath.startsWith("culture_") ? place.kb.cultureProfile : undefined;
   return (
     <main className="place-page">
       <nav className="screen-topbar" aria-label="Destination navigation">
@@ -98,7 +100,21 @@ export function PlaceScreen({ place, filters, onBack }: Props) {
         </article>
 
         <div className="place-sidebar">
-          {adventure && <AdventureHighlights profile={adventure} />}
+          {adventure && <PlaceHighlights label="Adventure essentials" items={[
+            { icon: "terrain", title: adventure.hikeLevel, detail: adventure.hikeNotes },
+            { icon: "remote", title: adventure.remoteness, detail: adventure.remotenessNotes },
+            { icon: "risk", title: adventure.safetyProfile, detail: adventure.safetyNotes },
+          ]} />}
+          {peace && <PlaceHighlights label="Peace essentials" items={[
+            { icon: "terrain", title: peace.settingTitle, detail: peace.settingNotes },
+            { icon: "remote", title: peace.accessTitle, detail: peace.accessNotes },
+            { icon: "risk", title: peace.cautionTitle, detail: peace.cautionNotes },
+          ]} />}
+          {culture && <PlaceHighlights label="Culture essentials" items={[
+            { icon: "terrain", title: culture.characterTitle, detail: culture.characterNotes },
+            { icon: "remote", title: culture.bestTimeTitle, detail: culture.bestTimeNotes },
+            { icon: "risk", title: culture.cautionTitle, detail: culture.cautionNotes },
+          ]} />}
           <aside className="place-facts place-overview" aria-label="Destination overview">
             <p className="eyebrow">Overview</p>
             <div className="fact-row fact-row-split">
@@ -117,21 +133,16 @@ export function PlaceScreen({ place, filters, onBack }: Props) {
   );
 }
 
-function AdventureHighlights({ profile }: { profile: NonNullable<DiscoveredPlace["kb"]["adventureProfile"]> }) {
-  const highlights = [
-    { icon: "terrain", title: profile.hikeLevel, detail: profile.hikeNotes },
-    { icon: "remote", title: profile.remoteness, detail: profile.remotenessNotes },
-    { icon: "risk", title: profile.safetyProfile, detail: profile.safetyNotes },
-  ] as const;
-  return <section className="adventure-highlights" aria-label="Adventure essentials">
-    {highlights.map((highlight) => <article className="adventure-highlight" key={highlight.icon}>
-      <AdventureIcon type={highlight.icon} />
-      <div><h3>{highlight.title}</h3><p>{highlight.detail}</p></div>
+function PlaceHighlights({ label, items }: { label: string; items: { icon: "terrain" | "remote" | "risk"; title: string; detail: string }[] }) {
+  return <section className="place-highlights" aria-label={label}>
+    {items.map((item) => <article className="place-highlight" key={item.icon}>
+      <PlaceHighlightIcon type={item.icon} />
+      <div><h3>{item.title}</h3><p>{item.detail}</p></div>
     </article>)}
   </section>;
 }
 
-function AdventureIcon({ type }: { type: "terrain" | "remote" | "risk" }) {
+function PlaceHighlightIcon({ type }: { type: "terrain" | "remote" | "risk" }) {
   if (type === "terrain") return <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 26 12 10l5 8 4-7 8 15H3Z"/><path d="m9 16 3-6 3 5"/></svg>;
   if (type === "remote") return <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14" r="8"/><path d="M16 6v8l5 3M6 27h20"/></svg>;
   return <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 27 7v8c0 7-4.7 11.7-11 14-6.3-2.3-11-7-11-14V7l11-4Z"/><path d="M16 9v8M16 22h.01"/></svg>;

@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 // Photo resolution for a place, in order of how *true to the actual place*
 // the image is:
 //   0. A direct image supplied by the curated knowledge base.
-//   1. Wikimedia Commons geosearch — real photos geotagged AT the coordinates,
+//   1. Wikimedia Commons geosearch: real photos geotagged AT the coordinates,
 //      scored to reject flags/maps/diagrams and prefer landscape shots. This
 //      is a far deeper, location-verified pool than one article's lead image.
-//   2. Wikipedia article lead image — but only if it passes the not-a-flag
+//   2. Wikipedia article lead image: but only if it passes the not-a-flag
 //      filter (article leads are often a coat of arms, map, or church interior).
-//   3. Esri World Imagery satellite tile centred on the coordinates — never
+//   3. Esri World Imagery satellite tile centred on the coordinates: never
 //      missing, never wrong, reads as intentional rather than a broken box.
 // Every rung keeps an attribution link. All keyless and CORS-open.
 
@@ -196,7 +196,7 @@ async function commonsTextPhoto(title: string, variant = 0): Promise<PlacePhoto 
   return photos[Math.max(variant, 0)] ?? null;
 }
 
-/** The article's own lead image — accepted only when it isn't a flag/map/etc. */
+/** The article's own lead image: accepted only when it isn't a flag/map/etc. */
 async function leadPhoto(title: string): Promise<PlacePhoto | null> {
   const res = await fetch(
     `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,
@@ -213,7 +213,7 @@ async function leadPhoto(title: string): Promise<PlacePhoto | null> {
   return { src, fallback: thumb, page, credit: "Wikipedia", kind: "lead" };
 }
 
-/** Esri World Imagery export centred on the point — an aerial view that always
+/** Esri World Imagery export centred on the point: an aerial view that always
     exists and is always genuinely of that spot. Used only as a last resort. */
 function satellitePhoto(lat: number, lon: number): PlacePhoto {
   const d = 0.014; // ~1.5 km half-span

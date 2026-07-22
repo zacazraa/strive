@@ -22,7 +22,7 @@ function place(name: string, overrides: Partial<AdventureStandardRecommendationP
       id: name, name, country, coords: { lat: 0, lon: 0 }, blurb: "A test route.", thingsToDo: ["One", "Two", "Three"],
       matchPaths: ["adventure_standard"], gatewayIata: "JFK", arrivalSteps: "Approx. 1 hr by train", access: "moderate",
       dailyBudget: { low: 1, high: 2, currency: "USD" }, tourismLevel: "Moderate", cashEssential: "Useful, not essential",
-      primaryLanguage: "English", safetyLevel: "Level 1 — Normal precautions",
+      primaryLanguage: "English", safetyLevel: "Level 1: Normal precautions",
       finalTransfer: { mode: "Train", costLow: 0, costHigh: 1, currency: "USD", timeEstimate: "1 hr" },
       recommendationProfiles: { adventure_standard: profile }, research: { status: "verified", lastVerified: verified },
       routeEvidence: { type: "official", notes: "Test", sources: ["https://example.com"] }, sourceUrl: "https://example.com",
