@@ -155,8 +155,8 @@ h1, h2 { font-family: var(--serif); font-weight: 700; color: var(--ink); }
 .hero-marquee-track { display: flex; width: max-content; animation: hero-marquee-scroll 170s linear infinite; }
 .hero-marquee:hover .hero-marquee-track { animation-play-state: paused; }
 .hero-marquee-content { display: inline-flex; white-space: nowrap; color: rgba(255,255,255,.85); font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-.hero-marquee-item { display: inline-flex; align-items: baseline; gap: 7px; padding-right: 44px; }
-.hero-marquee-item small { color: rgba(255,255,255,.42); font-size: 9px; letter-spacing: .08em; }
+.hero-marquee-item { display: inline-flex; align-items: center; gap: 9px; padding-right: 44px; }
+.hero-marquee-flag { font-size: 15px; letter-spacing: 0; line-height: 1; }
 @keyframes hero-marquee-scroll {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
@@ -231,10 +231,11 @@ h1, h2 { font-family: var(--serif); font-weight: 700; color: var(--ink); }
 .wall-card { position: relative; min-width: 0; min-height: 100vh; padding: 0; overflow: hidden; border: 0; border-right: 1px solid rgba(255,255,255,.16); background: #171713; color: #fff; }
 .wall-card:last-child { border-right: 0; }
 .wall-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.002); filter: saturate(.76) contrast(1.08); transition: transform .7s ease, filter .4s ease; }
-.wall-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.05) 35%, rgba(0,0,0,.2)); transition: background .3s; }
+.wall-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.26), rgba(0,0,0,.06) 35%, rgba(0,0,0,.26)); transition: background .3s; }
 .wall-card:hover img { transform: scale(1.025); filter: saturate(1) contrast(1.02); }
-.wall-card:hover .wall-shade { background: linear-gradient(180deg, rgba(0,0,0,.2), transparent 40%, rgba(0,0,0,.12)); }
+.wall-card:hover .wall-shade { background: linear-gradient(180deg, rgba(0,0,0,.21), transparent 40%, rgba(0,0,0,.16)); }
 .wall-label { position: absolute; z-index: 2; inset: 50% 20px auto; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+.wall-label::before { content: ""; position: absolute; z-index: -1; inset: -50px -100px; background: radial-gradient(ellipse 65% 60% at center, rgba(0,0,0,.48), transparent 72%); pointer-events: none; }
 .wall-label strong { font: 600 clamp(15px, 1.6vw, 21px) var(--serif); letter-spacing: -.02em; text-transform: uppercase; }
 .wall-back { position: absolute; z-index: 22; top: 50%; left: 34px; width: 34px; height: 34px; padding: 0; transform: translateY(-50%); border: 0; background: transparent; color: #fff; font: 400 21px/1 var(--sans); text-align: left; }
 .distance-wall { position: relative; min-height: 100vh; }

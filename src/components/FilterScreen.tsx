@@ -10,7 +10,7 @@ const HERO_FILM_CREDIT = "Filmed at Song-Köl, Kyrgyzstan, 3,016 m";
 
 const MarqueeRun = () => <span className="hero-marquee-content">
   {FEATURED_COUNTRIES.map((country) => <span className="hero-marquee-item" key={country.name}>
-    {country.name}<small>{country.coords}</small>
+    <span className="hero-marquee-flag" aria-hidden="true">{country.flag}</span>{country.name}
   </span>)}
 </span>;
 
