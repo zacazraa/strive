@@ -1,4 +1,4 @@
-# Offbeat
+# STRIVE
 
 Category-first destination-discovery engine backed by a curated Excel knowledge
 base. See [README.md](README.md) for architecture, [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md)
