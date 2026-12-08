@@ -1,26 +1,47 @@
 # STRIVE
 
-Category-first destination discovery for Adventure, Peace, and Culture. The browser
-only recommends destinations that have been curated and published in
-`knowledge-base.xlsx`; external airport and photo services may enrich those records
-but never add or rank destinations.
+A travel discovery app. Pick a mood (Adventure, Peace, or Culture), your home airport, and how far you will fly. It shows places worth the trip, drawn only from a list I checked by hand.
 
-See [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) for the editorial workflow,
-[PRODUCT.md](PRODUCT.md) for product direction, and [DESIGN.md](DESIGN.md) for the
-interface system.
+![STRIVE home screen](docs/home.jpg)
+
+## Why I built it
+
+Travel sites rank whatever pays them. I wanted a short list I could trust, where every place has a source and a date it was last checked.
+
+## What is in it
+
+* 366 destinations across six category paths, each with sources and a verification date
+* An interactive globe that shows your flight range from any airport
+* An Excel workbook as the single source of truth. Save the file and the site rebuilds. A malformed row stops the build.
+* 33 app tests and 22 data contract tests
+
+## How to run it
+
+You need Node 20 or newer and Python 3.11 or newer.
 
 ```bash
+pip3 install -r requirements.txt
 npm install
-npm run kb:check    # validate without writing generated data
-npm run kb:test     # exercise category and chooser contracts
-npm run kb:report   # show category coverage and two-filter research gaps
-npm run kb:sync     # generate src/data/kb/destinations.json
-npm run kb:verify   # run tests, validation, and coverage report together
-npm run dev         # watch the workbook and serve http://localhost:5180
-npm run build
+npm run dev        # http://localhost:5180, rebuilds when the workbook is saved
+npm run verify     # tests, data checks, and a production build
 ```
 
-## Live architecture
+Other commands:
+
+```bash
+npm run kb:check   # validate the workbook without writing data
+npm run kb:audit   # also fail on rows that are overdue for review
+npm run kb:report  # category coverage and research gaps
+npm run app:test   # app tests only
+```
+
+## Stack
+
+React, TypeScript, Vite, and d3-geo. Python validates the workbook and generates the site data.
+
+[KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) covers the editorial workflow, [PRODUCT.md](PRODUCT.md) the product direction, and [DESIGN.md](DESIGN.md) the interface.
+
+## How the data flows
 
 ```text
 knowledge-base.xlsx                 Canonical editorial source
@@ -50,7 +71,8 @@ leaves the last valid website data in place and prints the validation errors in 
 terminal. `npm run build` also synchronizes once before building. A malformed
 Published row stops the build rather than silently dropping or repairing data.
 New Published rows must be `Verified`; the importer rejects missing field-specific
-sources and stale verification dates.
+sources. Overdue verification dates are a warning by default and an error under
+`npm run kb:audit`.
 
 ## Current limitations
 
@@ -61,3 +83,8 @@ sources and stale verification dates.
 - All six result paths use deterministic, path-specific editorial profiles, optional
   refinements and twelve-place batches.
 - Photography is resolved at runtime when a curated hero image is absent.
+- Verification dates expire: 90 days for extreme adventure routes, 180 days for the rest. Overdue rows still build with a warning. `npm run kb:audit` lists them.
+
+## How it was built
+
+I chose the product, the data rules, and every destination. I used Claude Code and Codex to write much of the code.

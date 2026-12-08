@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "kb:check": "python3 scripts/kb_import_xlsx.py --dry-run",
+    "kb:audit": "python3 scripts/kb_import_xlsx.py --dry-run --strict",
     "kb:test": "python3 -m unittest discover -s tests -v",
     "kb:report": "python3 scripts/kb_report.py",
     "kb:sync": "python3 scripts/kb_import_xlsx.py",

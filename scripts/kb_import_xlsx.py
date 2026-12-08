@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Validate knowledge-base.xlsx and generate the website's only destination dataset.
 
-Usage: python3 scripts/kb_import_xlsx.py [--dry-run]
+Usage: python3 scripts/kb_import_xlsx.py [--dry-run] [--strict]
+
+--strict turns overdue verification dates into errors. Without it they are
+reported as a warning so the site still builds from an older workbook.
 
 Only rows whose Status is Published are emitted. Draft rows may remain incomplete.
 The website never adds destinations from another source.
@@ -198,6 +201,8 @@ def load_category_evidence(workbook, allowed_paths, errors):
 
 def main():
     dry_run = "--dry-run" in sys.argv
+    strict = "--strict" in sys.argv
+    overdue_rows = 0
     if not os.path.exists(XLSX):
         sys.exit(f"not found: {XLSX}")
 
@@ -509,9 +514,12 @@ def main():
                 if age_days < 0:
                     row_errors.append("Last verified cannot be in the future")
                 elif age_days > max_age_days:
-                    row_errors.append(
-                        f"verification is {age_days} days old; this path requires review every {max_age_days} days"
-                    )
+                    if strict:
+                        row_errors.append(
+                            f"verification is {age_days} days old; this path requires review every {max_age_days} days"
+                        )
+                    else:
+                        overdue_rows += 1
             source_groups = [
                 ("Safety source URLs", safety_sources, 1),
                 ("Transportation source URLs", transport_sources, 1),
@@ -759,6 +767,11 @@ def main():
             handle.write("\n")
         os.replace(temporary_out, OUT)
     prefix = "[dry] " if dry_run else ""
+    if overdue_rows:
+        print(
+            f"warning: {overdue_rows} Published rows are overdue for review; "
+            "run npm run kb:audit to list them"
+        )
     print(f"{prefix}{len(places)} Published destinations from {len(choices)} match paths")
     if not dry_run:
         print(f"wrote {os.path.relpath(OUT, ROOT)}")
