@@ -14,6 +14,13 @@ import { emptyRefinementsByDepth, rankPlacesForDepth } from "./depthRecommendati
 
 const knowledgeBase = data as KnowledgeBase;
 
+const placesById = new Map(knowledgeBase.places.map((place) => [place.id, place]));
+
+/** A place by its id, for screens that are not tied to one search. */
+export function getCuratedPlace(id: string): CuratedPlace | null {
+  return placesById.get(id) ?? null;
+}
+
 const DEPTH_TO_PATH: Record<Depth, MatchPath> = {
   "meaning-extreme": "adventure_extreme",
   "meaning-moderate": "adventure_standard",
@@ -22,6 +29,12 @@ const DEPTH_TO_PATH: Record<Depth, MatchPath> = {
   "perspective-culture": "culture_history",
   "perspective-nightlife": "culture_nightlife",
 };
+
+/** The chooser depth a category belongs to. */
+export function depthForPath(path: MatchPath): Depth | null {
+  const match = (Object.entries(DEPTH_TO_PATH) as [Depth, MatchPath][]).find(([, value]) => value === path);
+  return match ? match[0] : null;
+}
 
 async function practicalGateway(place: CuratedPlace) {
   const airport = await resolveAirport(place.gatewayIata);
@@ -123,4 +136,42 @@ export async function getRangeAvailability(
   }
 
   return counts;
+}
+
+export interface RangePreview { place: CuratedPlace; distanceKm: number | null }
+
+/** One photographed place to stand for each travel range: the nearest place the
+    narrower ranges have not already shown, and the farthest for worldwide. */
+export async function getRangePreviews(
+  filters: Filters,
+): Promise<Record<"nearby" | "regional" | "continent" | "worldwide", RangePreview | null>> {
+  const previews: Record<"nearby" | "regional" | "continent" | "worldwide", RangePreview | null> = {
+    nearby: null, regional: null, continent: null, worldwide: null,
+  };
+  if (!filters.depth) return previews;
+  const origin = await resolveAirport(filters.origin);
+  const requestedPath = DEPTH_TO_PATH[filters.depth];
+  const matches = knowledgeBase.places
+    .filter((place) => place.matchPaths.includes(requestedPath) && place.heroPhotoUrl)
+    .map((place) => ({
+      place,
+      distance: origin ? haversineKm(origin.lat, origin.lon, place.coords.lat, place.coords.lon) : null,
+    }))
+    .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
+  const used = new Set<string>();
+  for (const range of ["nearby", "regional", "continent", "worldwide"] as const) {
+    const inRange = matches.filter(({ place, distance }) => !used.has(place.id) && rangeIncludes(
+      range,
+      distance,
+      origin?.country ?? null,
+      place.country,
+      origin ? { lat: origin.lat, lon: origin.lon } : null,
+      place.coords,
+    ));
+    const pick = range === "worldwide" ? inRange[inRange.length - 1] : inRange[0];
+    if (!pick) continue;
+    used.add(pick.place.id);
+    previews[range] = { place: pick.place, distanceKm: pick.distance == null ? null : Math.round(pick.distance) };
+  }
+  return previews;
 }

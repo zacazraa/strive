@@ -7,11 +7,11 @@ the product and current interface contract.
 
 ## Design context
 
-- The current black-and-white cinematic chooser and warm editorial results interface
-  are approved and must remain visually unchanged during maintenance work.
-- Preserve the active colors, typography, spacing, image treatment, shadows,
-  animation and interactions in `src/styles.css`.
-- Do not replace the current design with an older palette or “Field Ledger” concept.
-- Remove CSS only when its selectors are proven unused, and verify equivalent desktop
-  and mobile screenshots before and after cleanup.
-- Full behavior and component guidance lives in [DESIGN.md](DESIGN.md).
+- The interface is black and photography-led: one type scale with a 14px floor, one
+  small-label style, two typefaces, no decorative motion or placeholder links.
+- Every screen has its own address through `src/router.ts`; keep Back, refresh and
+  shared links working when adding screens.
+- Do not reintroduce the scrolling banner, film grain, monospace micro-labels,
+  satellite photo fallbacks or links that go nowhere.
+- Copy avoids em dashes and always labels estimates as estimates.
+- Full rules and the screen-by-screen contract live in [DESIGN.md](DESIGN.md).

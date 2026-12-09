@@ -1,377 +1,255 @@
-import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import type {
-  DiscoveredPlace,
-  Filters,
-  RefinementsByDepth,
-} from "../types";
-import { describeFilters } from "../engine/format";
+import { useEffect, useState } from "react";
+import type { DiscoveredPlace, RefinementsByDepth, TravelRange } from "../types";
+import type { SearchState, SortOrder } from "../App";
+import { PAGE_SIZE } from "../App";
+import { DEPTH_LABELS, DESIRE_LABELS, TRAVEL_RANGES } from "../data/filters";
+import { resolveAirport, type Airport } from "../engine/airports";
+import { getRangeAvailability } from "../engine/kb";
 import {
-  activeExtremeGroups,
-  emptyExtremeRefinements,
-  EXTREME_DIFFICULTY_OPTIONS,
-  EXTREME_DURATION_OPTIONS,
-  EXTREME_REMOTENESS_OPTIONS,
-  hasExtremeRefinements,
-} from "../engine/recommendation";
-import {
-  activeStandardGroups,
-  emptyStandardRefinements,
-  hasStandardRefinements,
-  STANDARD_DURATION_OPTIONS,
-  STANDARD_REMOTENESS_OPTIONS,
-} from "../engine/standardRecommendation";
-import {
-  activeEstablishedGroups,
-  activeHiddenGroups,
-  emptyEstablishedRefinements,
-  emptyHiddenRefinements,
-  ESTABLISHED_ACCESS_OPTIONS,
-  ESTABLISHED_POPULARITY_OPTIONS,
-  hasEstablishedRefinements,
-  hasHiddenRefinements,
-  HIDDEN_ACCESS_OPTIONS,
-  HIDDEN_SECLUSION_OPTIONS,
-} from "../engine/peaceRecommendation";
-import {
-  activeHistoryGroups,
-  activeNightlifeGroups,
-  emptyHistoryRefinements,
-  emptyNightlifeRefinements,
-  hasHistoryRefinements,
-  hasNightlifeRefinements,
-  HISTORY_FOCUS_OPTIONS,
-  HISTORY_SETTING_OPTIONS,
-  NIGHTLIFE_LAYOUT_OPTIONS,
-  NIGHT_OUT_OPTIONS,
-} from "../engine/cultureRecommendation";
-import { hasRefinementsForDepth, rankPlacesForDepth } from "../engine/depthRecommendation";
-import { usePlacePhoto } from "../engine/placePhoto";
+  activeRefinementTitles,
+  clearRefinements,
+  REFINEMENT_GROUPS,
+  selectionsFor,
+  toggleRefinement,
+} from "../engine/refinementConfig";
+import { cardPhotoUrl, usePlacePhoto } from "../engine/placePhoto";
+import { filtersFor, pathFor, type Route } from "../router";
+import { Link } from "./Link";
+import { SaveButton } from "./SaveButton";
+import { TopBar } from "./TopBar";
 import { SiteFooter } from "./SiteFooter";
 
-export type SearchStatus = "idle" | "searching" | "resolving" | "done" | "error";
-export interface SearchState { found: DiscoveredPlace[]; status: SearchStatus; }
+type ResultsRoute = Extract<Route, { name: "results" }>;
 
 interface Props {
-  filters: Filters;
+  route: ResultsRoute;
   search: SearchState;
-  refinementsByDepth: RefinementsByDepth;
-  visibleResults: number;
+  ranked: DiscoveredPlace[];
+  refinements: RefinementsByDepth;
+  visible: number;
+  sort: SortOrder;
+  onSortChange: (next: SortOrder) => void;
   onRefinementsChange: (next: RefinementsByDepth) => void;
-  onVisibleResultsChange: (next: number) => void;
+  onVisibleChange: (next: number) => void;
   onRetry: () => void;
-  onOpenPlace: (place: DiscoveredPlace) => void;
-  onBack: () => void;
-  onReset: () => void;
-  onHome: () => void;
-  onWidenDistance: () => void;
 }
 
-function useRefinementHistory<T extends object>(current: T, onChange: (next: T) => void, empty: () => T) {
-  const [last, setLast] = useState<T | null>(null);
-  const change = (next: T) => {
-    setLast(current);
-    onChange(next);
-  };
-  const toggle = <K extends keyof T>(group: K, value: string) => {
-    const selected = current[group] as readonly string[];
-    const nextValues = selected.includes(value)
-      ? selected.filter((item) => item !== value)
-      : [...selected, value];
-    change({ ...current, [group]: nextValues });
-  };
-  const clear = () => change(empty());
-  const undo = () => {
-    if (!last) return;
-    onChange(last);
-    setLast(null);
-  };
-  return { last, toggle, clear, undo };
+const COLUMNS_KEY = "strive.columns";
+const COLUMN_CHOICES = [1, 2, 3] as const;
+type Columns = (typeof COLUMN_CHOICES)[number];
+
+function readColumns(): Columns {
+  try {
+    const stored = Number(localStorage.getItem(COLUMNS_KEY));
+    return COLUMN_CHOICES.find((value) => value === stored) ?? 3;
+  } catch { return 3; }
 }
 
-export function ResultsScreen({
-  filters,
-  search,
-  refinementsByDepth,
-  visibleResults,
-  onRefinementsChange,
-  onVisibleResultsChange,
-  onRetry,
-  onOpenPlace,
-  onBack,
-  onReset,
-  onHome,
-  onWidenDistance,
-}: Props) {
-  const extremeRefinements = refinementsByDepth["meaning-extreme"];
-  const standardRefinements = refinementsByDepth["meaning-moderate"];
-  const hiddenRefinements = refinementsByDepth["peace-disappear"];
-  const establishedRefinements = refinementsByDepth["peace-exhale"];
-  const historyRefinements = refinementsByDepth["perspective-culture"];
-  const nightlifeRefinements = refinementsByDepth["perspective-nightlife"];
-  const extremeHistory = useRefinementHistory(extremeRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "meaning-extreme": next }), emptyExtremeRefinements);
-  const standardHistory = useRefinementHistory(standardRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "meaning-moderate": next }), emptyStandardRefinements);
-  const hiddenHistory = useRefinementHistory(hiddenRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "peace-disappear": next }), emptyHiddenRefinements);
-  const establishedHistory = useRefinementHistory(establishedRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "peace-exhale": next }), emptyEstablishedRefinements);
-  const historyHistory = useRefinementHistory(historyRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "perspective-culture": next }), emptyHistoryRefinements);
-  const nightlifeHistory = useRefinementHistory(nightlifeRefinements, (next) => onRefinementsChange({ ...refinementsByDepth, "perspective-nightlife": next }), emptyNightlifeRefinements);
-  const searching = search.status === "searching" || search.status === "resolving";
-  const canWiden = filters.travelRange !== "worldwide";
-  const isExtreme = filters.depth === "meaning-extreme";
-  const isStandard = filters.depth === "meaning-moderate";
-  const isHidden = filters.depth === "peace-disappear";
-  const isEstablished = filters.depth === "peace-exhale";
-  const isHistory = filters.depth === "perspective-culture";
-  const isNightlife = filters.depth === "perspective-nightlife";
-  const activeRefinement = isExtreme
-    ? { groups: activeExtremeGroups(extremeRefinements), canUndo: extremeHistory.last != null, undo: extremeHistory.undo, clear: extremeHistory.clear }
-    : isStandard
-      ? { groups: activeStandardGroups(standardRefinements), canUndo: standardHistory.last != null, undo: standardHistory.undo, clear: standardHistory.clear }
-      : isHidden
-        ? { groups: activeHiddenGroups(hiddenRefinements), canUndo: hiddenHistory.last != null, undo: hiddenHistory.undo, clear: hiddenHistory.clear }
-        : isEstablished
-          ? { groups: activeEstablishedGroups(establishedRefinements), canUndo: establishedHistory.last != null, undo: establishedHistory.undo, clear: establishedHistory.clear }
-          : isHistory
-            ? { groups: activeHistoryGroups(historyRefinements), canUndo: historyHistory.last != null, undo: historyHistory.undo, clear: historyHistory.clear }
-            : isNightlife
-              ? { groups: activeNightlifeGroups(nightlifeRefinements), canUndo: nightlifeHistory.last != null, undo: nightlifeHistory.undo, clear: nightlifeHistory.clear }
-              : null;
-  const ranked = useMemo(
-    () => filters.depth && hasRefinementsForDepth(filters.depth, refinementsByDepth)
-      ? rankPlacesForDepth(filters.depth, search.found, refinementsByDepth)
-      : search.found,
-    [filters.depth, refinementsByDepth, search.found],
-  );
-  const hasRankedDepth = filters.depth != null;
-  const visiblePlaces = hasRankedDepth ? ranked.slice(0, visibleResults) : ranked;
+const WIDER: Record<TravelRange, TravelRange | null> = {
+  nearby: "regional",
+  regional: "continent",
+  continent: "worldwide",
+  worldwide: null,
+};
 
-  if (searching) {
-    return (
-      <main className="results-loading-page" aria-busy="true">
-        <button className="logo-home-button results-logo-button" onClick={onHome} aria-label="Go to homepage"><img className="results-logo" src="/brand/strive-logo-cropped.png" alt="STRIVE" /></button>
-        <p className="eyebrow">{describeFilters(filters)}</p>
-        <h1>{search.status === "resolving" ? "Preparing your places" : "Finding your direction"}</h1>
-        <div className="editorial-loader" role="status"><span /><p>Loading the complete collection…</p></div>
-      </main>
-    );
-  }
+export function ResultsScreen({ route, search, ranked, refinements, visible, sort, onSortChange, onRefinementsChange, onVisibleChange, onRetry }: Props) {
+  const { desire, depth, origin, range } = route;
+  const [airport, setAirport] = useState<Airport | null | undefined>(undefined);
+  const [counts, setCounts] = useState<Record<TravelRange, number> | null>(null);
+  const [previous, setPrevious] = useState<RefinementsByDepth | null>(null);
+  const [columns, setColumns] = useState<Columns>(readColumns);
+  const chooseColumns = (next: Columns) => {
+    setColumns(next);
+    try { localStorage.setItem(COLUMNS_KEY, String(next)); } catch { /* The layout choice is a convenience only. */ }
+  };
+
+  useEffect(() => {
+    let alive = true;
+    setAirport(undefined);
+    setCounts(null);
+    resolveAirport(origin).then((found) => { if (alive) setAirport(found); });
+    getRangeAvailability({ ...filtersFor(route), travelRange: null }).then((found) => { if (alive) setCounts(found); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [depth, origin]);
+
+  const distancePath = pathFor({ name: "distance", desire, depth });
+  const groups = REFINEMENT_GROUPS[depth];
+  const selections = selectionsFor(depth, refinements);
+  const activeTitles = activeRefinementTitles(depth, refinements);
+  const change = (next: RefinementsByDepth) => { setPrevious(refinements); onRefinementsChange(next); };
+  const wider = WIDER[range];
+  const shown = ranked.slice(0, visible);
+  const total = search.found.length;
+  const pathLabel = DEPTH_LABELS[depth].startsWith(DESIRE_LABELS[desire]) ? DEPTH_LABELS[depth] : `${DESIRE_LABELS[desire]} / ${DEPTH_LABELS[depth]}`;
+  const originLabel = airport ? `${airport.city} (${airport.iata})` : origin;
+  // The banner is the first place in this list, not a stock picture.
+  const lead = search.status === "done" ? ranked[0] ?? null : null;
+  // A short list ends by offering the next distance that holds more places.
+  const farther = counts
+    ? TRAVEL_RANGES.slice(TRAVEL_RANGES.findIndex((choice) => choice.id === range) + 1).find((choice) => counts[choice.id] > total)
+    : undefined;
+  const showFilters = search.status === "done" && total > 0;
 
   return (
-    <main className="results-page">
-      <nav className="screen-topbar" aria-label="Results navigation">
-        <button onClick={onBack} aria-label="Back">←</button>
-      </nav>
-      <header className="results-hero">
-        <button className="logo-home-button results-logo-button" onClick={onHome} aria-label="Go to homepage"><img className="results-logo" src="/brand/strive-logo-cropped.png" alt="STRIVE" /></button>
-        <h1>{search.found.length ? "Places worth knowing" : "No exact matches"}</h1>
-        <p className="results-context">{describeFilters(filters)}</p>
-      </header>
-
-      {search.status === "error" && <div className="empty-state"><h2>We could not load the collection.</h2><button className="btn-secondary" onClick={onRetry}>Try again</button></div>}
-      {search.status === "done" && search.found.length === 0 && <div className="empty-state">
-        <p className="eyebrow">Keep the feeling</p>
-        <h2>No place in the collection fits this distance yet.</h2>
-        <p>Your Adventure, Peace or Culture choice stays the same. Only expand how far you are willing to go.</p>
-        <div className="empty-actions">{canWiden && <button className="btn-secondary" onClick={onWidenDistance}>Search farther →</button>}<button className="text-button" onClick={onBack}>Change my choices</button></div>
-      </div>}
-
-      {isExtreme && search.found.length > 0 && (
-        <RefinementPanel
-          titleId="refine-extreme-title"
-          title="Narrow down your adventure."
-          resultCount={ranked.length}
-          hasActiveRefinements={hasExtremeRefinements(extremeRefinements)}
-          onClear={extremeHistory.clear}
-        >
-            <RefinementGroup title="Duration" options={EXTREME_DURATION_OPTIONS} selected={extremeRefinements.durations} onToggle={(value) => extremeHistory.toggle("durations", value)} />
-            <RefinementGroup title="Difficulty" options={EXTREME_DIFFICULTY_OPTIONS} selected={extremeRefinements.difficulties} onToggle={(value) => extremeHistory.toggle("difficulties", value)} />
-            <RefinementGroup title="Remoteness" options={EXTREME_REMOTENESS_OPTIONS} selected={extremeRefinements.remoteness} onToggle={(value) => extremeHistory.toggle("remoteness", value)} />
-        </RefinementPanel>
-      )}
-
-      {isStandard && search.found.length > 0 && (
-        <RefinementPanel
-          titleId="refine-standard-title"
-          title="Narrow down your adventure."
-          resultCount={ranked.length}
-          compactGroups
-          hasActiveRefinements={hasStandardRefinements(standardRefinements)}
-          onClear={standardHistory.clear}
-        >
-            <RefinementGroup title="Duration" options={STANDARD_DURATION_OPTIONS} selected={standardRefinements.durations} onToggle={(value) => standardHistory.toggle("durations", value)} />
-            <RefinementGroup title="Remoteness" options={STANDARD_REMOTENESS_OPTIONS} selected={standardRefinements.remoteness} onToggle={(value) => standardHistory.toggle("remoteness", value)} />
-        </RefinementPanel>
-      )}
-
-      {isHidden && search.found.length > 0 && (
-        <RefinementPanel
-          titleId="refine-hidden-title"
-          title="Narrow down your peace."
-          resultCount={ranked.length}
-          compactGroups
-          hasActiveRefinements={hasHiddenRefinements(hiddenRefinements)}
-          onClear={hiddenHistory.clear}
-        >
-            <RefinementGroup title="Access" options={HIDDEN_ACCESS_OPTIONS} selected={hiddenRefinements.access} onToggle={(value) => hiddenHistory.toggle("access", value)} />
-            <RefinementGroup title="Seclusion" options={HIDDEN_SECLUSION_OPTIONS} selected={hiddenRefinements.seclusion} onToggle={(value) => hiddenHistory.toggle("seclusion", value)} />
-        </RefinementPanel>
-      )}
-
-      {isEstablished && search.found.length > 0 && (
-        <RefinementPanel
-          titleId="refine-established-title"
-          title="Narrow down your peace."
-          resultCount={ranked.length}
-          compactGroups
-          hasActiveRefinements={hasEstablishedRefinements(establishedRefinements)}
-          onClear={establishedHistory.clear}
-        >
-            <RefinementGroup title="Access" options={ESTABLISHED_ACCESS_OPTIONS} selected={establishedRefinements.access} onToggle={(value) => establishedHistory.toggle("access", value)} />
-            <RefinementGroup title="Popularity" options={ESTABLISHED_POPULARITY_OPTIONS} selected={establishedRefinements.popularity} onToggle={(value) => establishedHistory.toggle("popularity", value)} />
-        </RefinementPanel>
-      )}
-
-      {isHistory && search.found.length > 0 && (
-        <RefinementPanel
-          titleId="refine-history-title"
-          title="Narrow down your history."
-          resultCount={ranked.length}
-          compactGroups
-          hasActiveRefinements={hasHistoryRefinements(historyRefinements)}
-          onClear={historyHistory.clear}
-        >
-            <RefinementGroup title="Setting" options={HISTORY_SETTING_OPTIONS} selected={historyRefinements.settings} onToggle={(value) => historyHistory.toggle("settings", value)} />
-            <RefinementGroup title="Historical focus" options={HISTORY_FOCUS_OPTIONS} selected={historyRefinements.focuses} onToggle={(value) => historyHistory.toggle("focuses", value)} />
-        </RefinementPanel>
-      )}
-
-      {isNightlife && search.found.length > 0 && (
-        <RefinementPanel
-          titleId="refine-nightlife-title"
-          title="Narrow down your night."
-          resultCount={ranked.length}
-          compactGroups
-          hasActiveRefinements={hasNightlifeRefinements(nightlifeRefinements)}
-          onClear={nightlifeHistory.clear}
-        >
-            <RefinementGroup title="Night out" options={NIGHT_OUT_OPTIONS} selected={nightlifeRefinements.nightOut} onToggle={(value) => nightlifeHistory.toggle("nightOut", value)} />
-            <RefinementGroup title="Area layout" options={NIGHTLIFE_LAYOUT_OPTIONS} selected={nightlifeRefinements.layouts} onToggle={(value) => nightlifeHistory.toggle("layouts", value)} />
-        </RefinementPanel>
-      )}
-
-      {activeRefinement && search.found.length > 0 && ranked.length === 0 ? (
-        <section className="refinement-empty-state">
-          <p className="eyebrow">No exact fit</p>
-          <h2>These refinements do not overlap.</h2>
-          <p>Your selected {activeRefinement.groups.join(", ")} constraints leave no matching place. Your choices are still selected.</p>
-          <div className="empty-actions">
-            {activeRefinement.canUndo && <button className="btn-secondary" onClick={activeRefinement.undo}>Undo last change</button>}
-            <button className="text-button" onClick={activeRefinement.clear}>Clear all</button>
+    <div className="page">
+      <TopBar overlay back={{ to: distancePath, label: "Change search" }} />
+      <main className="results" aria-busy={search.status === "searching"}>
+        <header className="results-banner">
+          {lead?.kb.heroPhotoUrl && <img key={lead.id} src={lead.kb.heroPhotoUrl} alt="" />}
+          <div className="results-banner-text">
+            <p className="trail">{pathLabel}</p>
+            <h1>
+              {search.status === "searching" ? "Finding places…"
+                : search.status === "error" ? "Something went wrong"
+                : total === 0 ? "Nothing in range yet"
+                : `${total} ${total === 1 ? "place" : "places"} worth knowing`}
+            </h1>
+            <p>Flying from <strong>{originLabel}</strong> <Link className="text-link" to={distancePath}>Change</Link></p>
           </div>
-        </section>
-      ) : (
-        <div className="result-list">
-          {visiblePlaces.map((place) => <DiscoveryCard key={place.id} place={place} origin={filters.origin} onOpen={() => onOpenPlace(place)} />)}
+          {lead?.kb.heroPhotoUrl && <p className="results-lead">
+            <Link to={pathFor({ ...route, name: "place", placeId: lead.kb.id })}>Start with {lead.name}, {lead.country}</Link>
+          </p>}
+        </header>
+
+        <div className="results-bar">
+          <nav className="range-switch" aria-label="Travel distance">
+            {TRAVEL_RANGES.map((choice) => {
+              const count = counts?.[choice.id];
+              const label = <>{choice.label}{count != null && <small>{count}</small>}</>;
+              if (choice.id === range) return <span key={choice.id} className="is-current" aria-current="page">{label}</span>;
+              if (count === 0) return <span key={choice.id} className="is-empty">{label}</span>;
+              return <Link key={choice.id} to={pathFor({ ...route, range: choice.id })}>{label}</Link>;
+            })}
+          </nav>
+          {showFilters && <>
+            <section className="filters" aria-label="Narrow these results">
+              {groups.map((group) => (
+                <div className="filter-group" role="group" aria-label={group.title} key={group.key}>
+                  <span className="filter-title">{group.title}</span>
+                  {group.options.map((option) => (
+                    <button key={option.id} type="button" className="chip" aria-pressed={(selections[group.key] ?? []).includes(option.id)}
+                      onClick={() => change(toggleRefinement(depth, refinements, group.key, option.id))}>{option.label}</button>
+                  ))}
+                </div>
+              ))}
+            </section>
+            <label className="sort-control">
+              <select aria-label="Sort places" value={sort} onChange={(event) => onSortChange(event.target.value as SortOrder)}>
+                <option value="recommended">Recommended</option>
+                {airport && <option value="nearest">Nearest first</option>}
+                <option value="budget">Lowest daily budget</option>
+              </select>
+            </label>
+            <div className="view-switch" role="group" aria-label="Photos per row">
+              {COLUMN_CHOICES.map((count) => (
+                <button key={count} type="button" aria-pressed={columns === count} aria-label={`${count} per row`} onClick={() => chooseColumns(count)}>
+                  <span aria-hidden="true">{Array.from({ length: count }, (_, index) => <i key={index} />)}</span>
+                </button>
+              ))}
+            </div>
+          </>}
         </div>
-      )}
 
-      {hasRankedDepth && ranked.length > visibleResults && (
-        <div className="show-more-results">
-          <p>Showing {visibleResults} of {ranked.length}</p>
-          <button className="btn-secondary" onClick={() => onVisibleResultsChange(visibleResults + 12)}>Show more</button>
-        </div>
-      )}
+        {airport === null && <p className="notice">We do not recognise the airport code {origin}, so distances are not shown. <Link className="text-link" to={distancePath}>Choose an airport</Link></p>}
 
-      {search.status === "done" && ranked.length > 0 && (
-        <>
-          <section className="more-discoveries">
-            <p>Choose another direction</p>
-            <h2>Start again with different filters.</h2>
-            <button className="btn-secondary" onClick={onReset}>Reset search →</button>
-          </section>
-          <SiteFooter className="results-footer" />
-        </>
-      )}
-    </main>
-  );
-}
+        {search.status === "searching" && <div className="result-grid" data-columns={columns} aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => <div className="result-card is-skeleton" key={index}><div className="result-image" /><div className="skeleton-line" /><div className="skeleton-line is-short" /></div>)}
+        </div>}
 
-function RefinementPanel({
-  titleId,
-  title,
-  resultCount,
-  compactGroups = false,
-  hasActiveRefinements,
-  onClear,
-  children,
-}: {
-  titleId: string;
-  title: string;
-  resultCount: number;
-  compactGroups?: boolean;
-  hasActiveRefinements: boolean;
-  onClear: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <section className="extreme-refinements" aria-labelledby={titleId}>
-      <div className="extreme-refinements-heading">
-        <h2 id={titleId}>{title}</h2>
-        <p className="refinement-count" aria-live="polite"><strong>{resultCount}</strong> {resultCount === 1 ? "place" : "places"} match</p>
-      </div>
-      <div className={`refinement-groups${compactGroups ? " standard-refinement-groups" : ""}`}>
-        {children}
-      </div>
-      {hasActiveRefinements && <button className="clear-refinements" onClick={onClear}>Clear refinements</button>}
-    </section>
-  );
-}
+        {search.status === "error" && <div className="message-block">
+          <p>We could not load the collection. Check your connection and try again.</p>
+          <button className="btn" onClick={onRetry}>Try again</button>
+        </div>}
 
-function RefinementGroup<T extends string>({ title, options, selected, onToggle }: {
-  title: string;
-  options: readonly { id: T; label: string }[];
-  selected: readonly T[];
-  onToggle: (value: T) => void;
-}) {
-  const titleId = `refinement-${title.toLowerCase().replaceAll(" ", "-")}`;
-  return (
-    <div className="refinement-group" role="group" aria-labelledby={titleId}>
-      <h3 id={titleId}>{title}</h3>
-      <div className="refinement-options">
-        {options.map((option) => (
-          <button key={option.id} type="button" aria-pressed={selected.includes(option.id)} onClick={() => onToggle(option.id)}>
-            {option.label}
-          </button>
-        ))}
-      </div>
+        {search.status === "done" && total === 0 && <div className="message-block">
+          <p>No {DEPTH_LABELS[depth].toLowerCase()} place in the collection sits within this distance of {originLabel} yet.</p>
+          <div className="message-actions">
+            {wider && <Link className="btn btn-solid" to={pathFor({ ...route, range: wider })}>Search farther</Link>}
+            <Link className="btn" to="/">Start over</Link>
+          </div>
+        </div>}
+
+        {search.status === "done" && total > 0 && <>
+          <p className="filter-status" aria-live="polite">
+            {activeTitles.length > 0 && <>
+              <span>{ranked.length} of {total} match</span>
+              <button type="button" className="text-link" onClick={() => change(clearRefinements(depth, refinements))}>Clear filters</button>
+            </>}
+          </p>
+
+          {ranked.length === 0 ? (
+            <div className="message-block">
+              <p>No place matches that combination of {activeTitles.join(" and ")}. Your choices are still selected.</p>
+              <div className="message-actions">
+                {previous && <button className="btn btn-solid" onClick={() => { onRefinementsChange(previous); setPrevious(null); }}>Undo last change</button>}
+                <button className="btn" onClick={() => change(clearRefinements(depth, refinements))}>Clear filters</button>
+              </div>
+            </div>
+          ) : (
+            <div className="result-grid" data-columns={columns}>
+              {shown.map((place) => <ResultCard key={place.id} place={place} origin={airport ? origin : null}
+                to={pathFor({ ...route, name: "place", placeId: place.kb.id })} />)}
+            </div>
+          )}
+
+          {ranked.length > visible && <div className="show-more">
+            <button className="btn" onClick={() => onVisibleChange(visible + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, ranked.length - visible)} more</button>
+            <p>Showing {visible} of {ranked.length}</p>
+          </div>}
+
+          <div className="results-end">
+            {farther && counts && ranked.length <= visible && <Link className="btn" to={pathFor({ ...route, range: farther.id })}>
+              See {counts[farther.id]} places {FARTHER_TEXT[farther.id]}
+            </Link>}
+            <p>Looking for something else? <Link className="text-link" to="/">Start a new search</Link></p>
+          </div>
+        </>}
+      </main>
+      <SiteFooter />
     </div>
   );
 }
 
-function DiscoveryCard({ place, origin, onOpen }: { place: DiscoveredPlace; origin: string; onOpen: () => void }) {
+const FARTHER_TEXT: Record<TravelRange, string> = {
+  nearby: "nearby",
+  regional: "in the wider region",
+  continent: "on your continent",
+  worldwide: "worldwide",
+};
+
+function firstSentence(text: string): string {
+  return text.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() ?? text;
+}
+
+function ResultCard({ place, origin, to }: { place: DiscoveredPlace; origin: string | null; to: string }) {
   const photo = usePlacePhoto({
     directUrl: place.kb.heroPhotoUrl,
     creditUrl: place.kb.photoCreditUrl,
     title: place.name,
     lat: place.lat,
     lon: place.lon,
+    allowSatellite: false,
   });
-  const [photoFailed, setPhotoFailed] = useState(false);
-  const cardOverview = place.tagline.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() ?? place.tagline;
+  const [failed, setFailed] = useState(false);
   return (
-    <article className="result-card">
-      <button className="result-image-button" onClick={onOpen} aria-label={`Explore ${place.name}`}>
-        {photo && !photoFailed ? <img src={photo.src} alt="" onError={(e) => { if (e.currentTarget.src !== photo.fallback) e.currentTarget.src = photo.fallback; else setPhotoFailed(true); }} /> : <span>Image being located</span>}
-      </button>
-      <div className="result-body">
-        <p className="result-country">{place.country}</p>
-        <h2><button onClick={onOpen}>{place.name}</button></h2>
-        <p className="result-tagline">{cardOverview}</p>
-        {place.fitReasons.length > 0 && <ul className="fit-reasons" aria-label="Why this place fits">
-          {place.fitReasons.map((reason) => <li key={reason}>{reason}</li>)}
-        </ul>}
-        {place.distanceFromOriginKm != null && <p className="result-distance">{place.distanceFromOriginKm.toLocaleString()} km from {origin || "your airport"}</p>}
+    <div className="result-item">
+    <SaveButton placeId={place.kb.id} placeName={place.name} path={to} onPhoto />
+    <Link className="result-card" to={to}>
+      <div className="result-image">
+        {photo && !failed
+          ? <img src={cardPhotoUrl(photo.src)} alt="" loading="lazy" onError={(event) => {
+              const image = event.currentTarget;
+              if (image.dataset.step !== "full" && image.dataset.step !== "fallback") { image.dataset.step = "full"; image.src = photo.src; }
+              else if (image.dataset.step === "full" && photo.fallback !== photo.src) { image.dataset.step = "fallback"; image.src = photo.fallback; }
+              else setFailed(true);
+            }} />
+          : <span>{place.country}</span>}
       </div>
-    </article>
+      <p className="result-country">{place.country}{origin && place.distanceFromOriginKm != null && ` · ${place.distanceFromOriginKm.toLocaleString("en-US")} km`}</p>
+      <h2>{place.name}</h2>
+      <p className="result-overview">{firstSentence(place.tagline)}</p>
+    </Link>
+    </div>
   );
 }

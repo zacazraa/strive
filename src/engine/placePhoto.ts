@@ -37,6 +37,20 @@ export interface PhotoQuery {
   allowSatellite?: boolean;
 }
 
+const CARD_WIDTH = 960;
+
+/** A card never needs the full-screen file. Wikimedia serves any standard width
+    on request and our own photographs have a pre-made card copy; anything else
+    is returned unchanged. Callers fall back to the full file if this one fails. */
+export function cardPhotoUrl(url: string): string {
+  if (/^\/images\/destinations\/[^/]+\.(jpe?g|png)$/i.test(url)) return url.replace("/images/destinations/", "/images/destinations/card/");
+  if (!url.startsWith("https://upload.wikimedia.org/")) return url;
+  const sized = url.match(/^(.*\/thumb\/.*\/)(\d+)px-([^/]+)$/);
+  if (sized) return Number(sized[2]) > CARD_WIDTH ? `${sized[1]}${CARD_WIDTH}px-${sized[3]}` : url;
+  const original = url.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/([0-9a-f]\/[0-9a-f]{2})\/([^/]+\.(?:jpe?g|png))$/i);
+  return original ? `${original[1]}/thumb/${original[2]}/${original[3]}/${CARD_WIDTH}px-${original[3]}` : url;
+}
+
 const cache = new Map<string, PlacePhoto | null>();
 const textPoolCache = new Map<string, Promise<PlacePhoto[]>>();
 
@@ -285,7 +299,7 @@ export async function preloadPlacePhoto(q: PhotoQuery): Promise<PlacePhoto | nul
   const originalKey = keyOf(q);
   let photo = await resolvePhoto(q);
 
-  if (photo && await loadImage(photo.src)) return photo;
+  if (photo && (await loadImage(cardPhotoUrl(photo.src)) || await loadImage(photo.src))) return photo;
   if (photo && photo.fallback !== photo.src && await loadImage(photo.fallback)) {
     photo = { ...photo, src: photo.fallback };
     cache.set(originalKey, photo);

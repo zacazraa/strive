@@ -1,174 +1,279 @@
-import { useEffect, useState } from "react";
-import type { DiscoveredPlace, Filters } from "../types";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { DiscoveredPlace } from "../types";
+import type { SearchState } from "../App";
 import { fmtMoney } from "../engine/format";
 import { resolveAirport, type Airport } from "../engine/airports";
 import { estimateGatewayFlightHours, formatTravelHours } from "../engine/travel";
 import { usePlacePhoto } from "../engine/placePhoto";
+import { pathFor, type Route } from "../router";
+import { Link } from "./Link";
+import { SaveButton } from "./SaveButton";
+import { TopBar } from "./TopBar";
+import { MessageScreen } from "./MessageScreen";
+import { ShareButton } from "./ShareButton";
+
+const PlaceMap = lazy(() => import("./PlaceMap").then((module) => ({ default: module.PlaceMap })));
+import { usePinnedLift } from "./usePinnedLift";
 import { SiteFooter } from "./SiteFooter";
 
-interface Props { place: DiscoveredPlace; filters: Filters; onBack: () => void; }
+type PlaceRoute = Extract<Route, { name: "place" }>;
 
-export function PlaceScreen({ place, filters, onBack }: Props) {
+interface Props {
+  route: PlaceRoute;
+  search: SearchState;
+  ranked: DiscoveredPlace[];
+  onRetry: () => void;
+}
+
+export function PlaceScreen({ route, search, ranked, onRetry }: Props) {
+  const resultsPath = pathFor({ ...route, name: "results" });
+  const place = search.found.find((item) => item.kb.id === route.placeId);
+  const back = { to: resultsPath, label: "All places" };
+
+  if (!place) {
+    return (
+      <MessageScreen back={back} plain={search.status === "searching"} busy={search.status === "searching"}>
+        {search.status === "searching" ? <h1>Loading…</h1> : search.status === "error" ? <>
+          <h1>Something went wrong</h1>
+          <p>We could not load the collection. Check your connection and try again.</p>
+          <button className="btn btn-solid" onClick={onRetry}>Try again</button>
+        </> : <>
+          <h1>This place is not in this list.</h1>
+          <p>It may have been renamed or removed, or it may sit outside this travel range.</p>
+          <Link className="btn btn-solid" to={resultsPath}>See all places</Link>
+        </>}
+      </MessageScreen>
+    );
+  }
+
+  const index = ranked.findIndex((item) => item.id === place.id);
+  const previous = index > 0 ? ranked[index - 1] : null;
+  const next = index >= 0 && index < ranked.length - 1 ? ranked[index + 1] : null;
+  const placePath = (item: DiscoveredPlace) => pathFor({ ...route, placeId: item.kb.id });
+
+  return (
+    <div className="page">
+      <TopBar overlay back={back} />
+      <PlaceDetail key={place.id} place={place} origin={route.origin} path={pathFor(route)} />
+      {next && <NextPlace place={next} to={placePath(next)} />}
+      <nav className="place-pager" aria-label="More places">
+        {previous ? <Link to={placePath(previous)} className="is-previous"><small>Previous</small><span>{previous.name}</span></Link> : <span />}
+        <Link to={resultsPath} className="is-all">All {ranked.length} places</Link>
+        <span />
+      </nav>
+      <SiteFooter />
+    </div>
+  );
+}
+
+function hostOf(url: string): string | null {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return null; }
+}
+
+/** One link per publisher, in the order the research cites them. */
+function sourcesFor(place: DiscoveredPlace): { host: string; url: string }[] {
+  const { research, routeEvidence, sourceUrl } = place.kb;
+  const urls = [
+    sourceUrl,
+    ...routeEvidence.sources,
+    ...(research.transportationSources ?? []),
+    ...(research.safetySources ?? []),
+    ...(research.budgetSources ?? []),
+    ...(research.restrictionSources ?? []),
+  ];
+  const seen = new Set<string>();
+  return urls.flatMap((url) => {
+    const host = hostOf(url);
+    if (!host || seen.has(host)) return [];
+    seen.add(host);
+    return [{ host, url }];
+  });
+}
+
+/** The words that carry meaning in a sentence, roughly stemmed. */
+function keywords(text: string): Set<string> {
+  return new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((word) => word.length > 3).map((word) => word.replace(/(es|s)$/, "")));
+}
+
+/** True when most of what `text` says is already said in `other`. */
+function repeats(text: string, other: string): boolean {
+  const words = keywords(text);
+  if (words.size < 3) return false;
+  const seen = keywords(other);
+  let shared = 0;
+  words.forEach((word) => { if (seen.has(word)) shared += 1; });
+  return shared / words.size >= 0.7;
+}
+
+/** Drops the sentences of `text` that only repeat something already on the page. */
+function withoutRepeats(text: string, others: string[]): string {
+  return (text.match(/[^.!?]+[.!?]*/g) ?? [text])
+    .filter((sentence) => !others.some((other) => repeats(sentence, other)))
+    .join("").trim();
+}
+
+function expectations(place: DiscoveredPlace): { title: string; detail: string }[] {
+  const { adventureProfile: a, peaceProfile: p, cultureProfile: c } = place.kb;
+  if (place.matchPath.startsWith("adventure_") && a) return [
+    { title: a.hikeLevel, detail: a.hikeNotes },
+    { title: a.remoteness, detail: a.remotenessNotes },
+    { title: a.safetyProfile, detail: a.safetyNotes },
+  ];
+  if (place.matchPath.startsWith("peace_") && p) return [
+    { title: p.settingTitle, detail: p.settingNotes },
+    { title: p.accessTitle, detail: p.accessNotes },
+    { title: p.cautionTitle, detail: p.cautionNotes },
+  ];
+  if (place.matchPath.startsWith("culture_") && c) return [
+    { title: c.characterTitle, detail: c.characterNotes },
+    { title: c.bestTimeTitle, detail: c.bestTimeNotes },
+    { title: c.cautionTitle, detail: c.cautionNotes },
+  ];
+  return [];
+}
+
+function NextPlace({ place, to }: { place: DiscoveredPlace; to: string }) {
   const photo = usePlacePhoto({
     directUrl: place.kb.heroPhotoUrl,
     creditUrl: place.kb.photoCreditUrl,
     title: place.name,
     lat: place.lat,
     lon: place.lon,
+    allowSatellite: false,
+  });
+  return (
+    <Link className="next-place" to={to}>
+      {photo && <img src={photo.src} alt="" loading="lazy" />}
+      <span className="next-place-text">
+        <small>Next place</small>
+        <strong>{place.name}</strong>
+        <span>{place.country}</span>
+      </span>
+    </Link>
+  );
+}
+
+function PlaceDetail({ place, origin, path }: { place: DiscoveredPlace; origin: string; path: string }) {
+  const { kb } = place;
+  const photo = usePlacePhoto({
+    directUrl: kb.heroPhotoUrl,
+    creditUrl: kb.photoCreditUrl,
+    title: place.name,
+    lat: place.lat,
+    lon: place.lon,
+    allowSatellite: false,
   });
   const [photoFailed, setPhotoFailed] = useState(false);
   const [originAirport, setOriginAirport] = useState<Airport | null>(null);
   useEffect(() => {
     let alive = true;
-    resolveAirport(filters.origin).then((airport) => { if (alive) setOriginAirport(airport); });
+    resolveAirport(origin).then((airport) => { if (alive) setOriginAirport(airport); });
     return () => { alive = false; };
-  }, [filters.origin]);
-  const roughAirHours = estimateGatewayFlightHours(
-    originAirport,
-    place.gateway,
-    place.estimatedTravelHours,
-  );
-  const adventure = place.matchPath.startsWith("adventure_") ? place.kb.adventureProfile : undefined;
-  const peace = place.matchPath.startsWith("peace_") ? place.kb.peaceProfile : undefined;
-  const culture = place.matchPath.startsWith("culture_") ? place.kb.cultureProfile : undefined;
+  }, [origin]);
+
+  const flight = formatTravelHours(estimateGatewayFlightHours(originAirport, place.gateway, place.estimatedTravelHours));
+  const gateway = place.gateway?.iata ?? kb.gatewayIata;
+  const transfer = kb.finalTransfer;
+  const fromCode = (originAirport?.iata ?? origin).toUpperCase();
+  // Opens a flight search for this pair of airports; STRIVE sells nothing itself.
+  const flightSearch = /^[A-Z]{3}$/.test(fromCode) && /^[A-Z]{3}$/.test(gateway) && fromCode !== gateway
+    ? `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${fromCode} to ${gateway}`)}`
+    : null;
+  // Research notes sometimes restate the summary or each other; say each thing once.
+  const expect = expectations(place).filter((item) => !repeats(item.detail, place.tagline));
+  const season = kb.research.seasonalityClosures
+    ? withoutRepeats(kb.research.seasonalityClosures, expect.map((item) => `${item.title} ${item.detail}`))
+    : "";
+  const sources = sourcesFor(place);
+  const main = useRef<HTMLElement>(null);
+  usePinnedLift(main);
+
   return (
-    <main className="place-page">
-      <nav className="screen-topbar" aria-label="Destination navigation">
-        <button onClick={onBack} aria-label="Back">←</button>
-      </nav>
-
-      <section className="place-intro">
-        <header className="place-header">
-          <div>
-            <p className="eyebrow">{place.country}</p>
-            <h1>{place.name}</h1>
-            <p className="place-dek">{place.tagline}</p>
+    <main className="place-page" ref={main}>
+      <header className="place-hero" data-pin>
+        {photo && !photoFailed
+          ? <img src={photo.src} alt={`${place.name}, ${place.country}`} onError={(event) => {
+              if (event.currentTarget.src !== photo.fallback) event.currentTarget.src = photo.fallback;
+              else setPhotoFailed(true);
+            }} />
+          : <p className="place-hero-empty">No photograph available yet</p>}
+        <div className="place-hero-text" data-pin-words>
+          <p className="trail">{place.country}</p>
+          <h1>{place.name}</h1>
+          <div className="place-hero-actions">
+            <SaveButton placeId={kb.id} placeName={place.name} path={path} />
+            <ShareButton title={`${place.name}, ${place.country}`} />
           </div>
-        </header>
+        </div>
+        {photo && !photoFailed && <p className="place-hero-credit"><a href={photo.page} target="_blank" rel="noreferrer">Photo source</a></p>}
+      </header>
 
-        <figure className="place-hero-image">
-          {photo && !photoFailed ? (
-            <img src={photo.src} alt={place.name} onError={(e) => { if (e.currentTarget.src !== photo.fallback) e.currentTarget.src = photo.fallback; else setPhotoFailed(true); }} />
-          ) : <div className="image-placeholder">A photograph could not be loaded.</div>}
+      <div className="place">
+        <dl className="fact-strip">
+          <div><dt>Estimated flight</dt><dd>{flight}</dd></div>
+          <div><dt>Estimated daily budget</dt><dd>{fmtMoney(kb.dailyBudget.low)} to {fmtMoney(kb.dailyBudget.high)}</dd></div>
+          <div><dt>Safety</dt><dd>{kb.safetyLevel}</dd></div>
+          <div><dt>Tourism</dt><dd>{kb.tourismLevel}</dd></div>
+          <div><dt>Language</dt><dd>{kb.primaryLanguage}</dd></div>
+        </dl>
+
+        <div className="place-body">
+        <div className="place-main">
+          <p className="place-dek">{place.tagline}</p>
+
+          <section aria-labelledby="do-title">
+            <h2 id="do-title">What to do</h2>
+            <ol className="do-list">
+              {kb.thingsToDo.map((item) => <li key={item}>{item}</li>)}
+            </ol>
+          </section>
+
+          {expect.length > 0 && <section aria-labelledby="expect-title">
+            <h2 id="expect-title">What to expect</h2>
+            <dl className="expect-list">
+              {expect.map((item) => <div key={item.title}><dt>{item.title}</dt><dd>{item.detail}</dd></div>)}
+            </dl>
+          </section>}
+
+          {season && <section aria-labelledby="season-title">
+            <h2 id="season-title">Season and closures</h2>
+            <p>{season}</p>
+          </section>}
+
+          <section className="place-sources" aria-labelledby="sources-title">
+            <h2 id="sources-title">Sources</h2>
+            <ul>
+              {sources.map((source) => <li key={source.host}><a href={source.url} target="_blank" rel="noreferrer">{source.host}</a></li>)}
+            </ul>
+            <p>Travel times and budgets are planning estimates. Confirm connections, transfers and conditions before you book.</p>
+          </section>
+        </div>
+
+      <aside className="place-right" aria-labelledby="reach-title">
+        <h2 id="reach-title">How to reach it</h2>
+        <ol className="journey">
+          <li><small>Depart</small><b>{originAirport?.iata ?? origin}</b>{originAirport && <span>{originAirport.city}</span>}</li>
+          <li><small>Flight</small><b>{flight}</b><span>rough estimate</span></li>
+          <li><small>Arrive</small><b>{gateway}</b>{place.gateway && <span>{place.gateway.city}</span>}</li>
+          <li><small>Transfer</small><b>~{transfer.timeEstimate}</b><span>{transfer.mode}</span></li>
+        </ol>
+        <p>{kb.arrivalSteps.replace(/^Approx\.\s*/, "About ")}</p>
+        {transfer.costHigh > 0 && <p className="quiet">The final transfer usually costs about {fmtMoney(transfer.costLow)} to {fmtMoney(transfer.costHigh)}.</p>}
+        <p className="quiet">Cash: {kb.cashEssential}</p>
+        {flightSearch && <a className="btn place-flights" href={flightSearch} target="_blank" rel="noreferrer">Search flights {fromCode} to {gateway}</a>}
+
+        <figure className="place-map-figure">
+          <Suspense fallback={<div className="place-map" />}>
+            <PlaceMap place={{ lat: place.lat, lon: place.lon }} origin={originAirport ? { lat: originAirport.lat, lon: originAirport.lon } : null}
+              label={`Map showing ${place.name} in ${place.country}${originAirport ? ` and the route from ${originAirport.city}` : ""}`} />
+          </Suspense>
+          <figcaption>
+            <a className="text-link" href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}`} target="_blank" rel="noreferrer">Open in Google Maps</a>
+          </figcaption>
         </figure>
-      </section>
-
-      <div className="place-layout">
-        <article className="place-story">
-          <section className="journey-section">
-            <h2>How to reach it</h2>
-            <div className="route-strip" aria-label="Travel route">
-              <div className="route-stop">
-                <span className="route-label">Depart</span>
-                <b className="route-primary">{originAirport?.iata ?? "Your airport"}</b>
-              </div>
-              <div className="route-stop">
-                <span className="route-label">Flight</span>
-                <b className="route-primary">{formatTravelHours(roughAirHours)}</b>
-              </div>
-              <div className="route-stop">
-                <span className="route-label">Arrive</span>
-                <b className="route-primary">{place.gateway?.iata ?? place.kb.gatewayIata}</b>
-              </div>
-              <div className="route-stop route-transfer">
-                <span className="route-label">Local transfer</span>
-                <b className="route-primary">~{place.kb.finalTransfer.timeEstimate}<small>{place.kb.finalTransfer.mode}</small></b>
-              </div>
-              <div className="route-stop">
-                <span className="route-label">Destination</span>
-                <b className="route-primary">{place.name}</b>
-              </div>
-            </div>
-            <div className="route-final">
-              <div className="route-final-heading">
-                <span>Final connection</span>
-                <strong>{place.kb.finalTransfer.mode} · ~{place.kb.finalTransfer.timeEstimate}</strong>
-              </div>
-              <div className="route-final-body">
-                <p>{place.kb.arrivalSteps.replace(/^Approx\.\s*/, "~")}</p>
-              </div>
-            </div>
-          </section>
-
-          <section className="experience-section">
-            <p className="eyebrow">Experience</p>
-            <h2>What to do</h2>
-            <div className="activity-grid">
-              {place.kb.thingsToDo.map((item, index) => <ActivityCard key={item} item={item} place={place} variant={index + 1} />)}
-            </div>
-          </section>
-        </article>
-
-        <div className="place-sidebar">
-          {adventure && <PlaceHighlights label="Adventure essentials" items={[
-            { icon: "terrain", title: adventure.hikeLevel, detail: adventure.hikeNotes },
-            { icon: "remote", title: adventure.remoteness, detail: adventure.remotenessNotes },
-            { icon: "risk", title: adventure.safetyProfile, detail: adventure.safetyNotes },
-          ]} />}
-          {peace && <PlaceHighlights label="Peace essentials" items={[
-            { icon: "terrain", title: peace.settingTitle, detail: peace.settingNotes },
-            { icon: "remote", title: peace.accessTitle, detail: peace.accessNotes },
-            { icon: "risk", title: peace.cautionTitle, detail: peace.cautionNotes },
-          ]} />}
-          {culture && <PlaceHighlights label="Culture essentials" items={[
-            { icon: "terrain", title: culture.characterTitle, detail: culture.characterNotes },
-            { icon: "remote", title: culture.bestTimeTitle, detail: culture.bestTimeNotes },
-            { icon: "risk", title: culture.cautionTitle, detail: culture.cautionNotes },
-          ]} />}
-          <aside className="place-facts place-overview" aria-label="Destination overview">
-            <p className="eyebrow">Overview</p>
-            <div className="fact-row fact-row-split">
-              <div><span>Daily budget</span><b>{fmtMoney(place.kb.dailyBudget.low)}–{fmtMoney(place.kb.dailyBudget.high)} / day</b></div>
-              <div><span>Cash</span><b>{place.kb.cashEssential}</b></div>
-            </div>
-            <div className="fact-row"><span>Safety level</span><b>{place.kb.safetyLevel}</b></div>
-            <div className="fact-row"><span>Tourism</span><b>{place.kb.tourismLevel}</b></div>
-            <div className="fact-row"><span>Language</span><b>{place.kb.primaryLanguage}</b></div>
-          </aside>
+      </aside>
         </div>
       </div>
-      <footer className="place-disclaimer"><strong>Planning estimate.</strong><span>Confirm current connections, transfers and road conditions before booking.</span></footer>
-      <SiteFooter className="results-footer place-footer" />
     </main>
   );
-}
-
-function PlaceHighlights({ label, items }: { label: string; items: { icon: "terrain" | "remote" | "risk"; title: string; detail: string }[] }) {
-  return <section className="place-highlights" aria-label={label}>
-    {items.map((item) => <article className="place-highlight" key={item.icon}>
-      <PlaceHighlightIcon type={item.icon} />
-      <div><h3>{item.title}</h3><p>{item.detail}</p></div>
-    </article>)}
-  </section>;
-}
-
-function PlaceHighlightIcon({ type }: { type: "terrain" | "remote" | "risk" }) {
-  if (type === "terrain") return <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 26 12 10l5 8 4-7 8 15H3Z"/><path d="m9 16 3-6 3 5"/></svg>;
-  if (type === "remote") return <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14" r="8"/><path d="M16 6v8l5 3M6 27h20"/></svg>;
-  return <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 27 7v8c0 7-4.7 11.7-11 14-6.3-2.3-11-7-11-14V7l11-4Z"/><path d="M16 9v8M16 22h.01"/></svg>;
-}
-
-function ActivityCard({ item, place, variant }: { item: string; place: DiscoveredPlace; variant: number }) {
-  const destinationSearch = place.name
-    .replace(/\s+(?:via|from)\s+.*$/i, "")
-    .replace(/\s*&\s*/g, " ")
-    .trim();
-  const photo = usePlacePhoto({
-    title: place.name,
-    searchTerms: `${item} ${destinationSearch} ${place.country}`,
-    lat: place.lat,
-    lon: place.lon,
-    variant: variant - 1,
-    allowSatellite: false,
-  });
-  const [failed, setFailed] = useState(false);
-  return <article className="activity-card">
-    <div className="activity-photo">
-      {photo && !failed ? <img src={photo.src} alt={item} onError={(e) => {
-        if (e.currentTarget.src !== photo.fallback) e.currentTarget.src = photo.fallback;
-        else setFailed(true);
-      }} /> : <span>Loading image</span>}
-    </div>
-    <h3>{item}</h3>
-  </article>;
 }
