@@ -59,10 +59,13 @@ src/data/kb/destinations.json       Generated build artifact; never edit directl
         ▼
 src/engine/kb.ts                    Exact category, kilometer and continent filtering
 src/engine/range.ts                 Central travel-range rules and continent matching
-src/components/DistanceGlobe.tsx    Interactive airport-centered distance map
         │
         ▼
-ResultsScreen / PlaceScreen         Presentation only
+src/router.ts                       One address per screen (Back, refresh, share)
+src/saved.ts                        The saved-places shortlist, kept in the browser
+ChooserScreens / ResultsScreen /
+PlaceScreen / SavedScreen /
+AboutScreen                         Presentation only
 ```
 
 `npm run dev` synchronizes once at startup, then watches the root `knowledge-base.xlsx`.

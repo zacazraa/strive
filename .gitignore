@@ -9,3 +9,17 @@ __pycache__/
 
 # Generated review artifacts. The canonical workbook lives at the repository root.
 outputs/
+scripts/photo_audit_data.json
+public/photo-audit.html
+public/photo-candidates.html
+
+public/photo-candidates-retry.html
+scripts/photo_candidates_retry_data.json
+public/photo-candidates-2.html
+scripts/photo_candidates_data_2.json
+public/photo-candidates-3.html
+scripts/photo_candidates_data_3.json
+public/photo-candidates-adv-std.html
+scripts/photo_candidates_adv_std.json
+scripts/photo_candidates_adv_std_merged.json
+scripts/photo_current_adv_std.json

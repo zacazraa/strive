@@ -4,3 +4,9 @@
 
 [build.environment]
   PYTHON_VERSION = "3.11"
+
+# Every screen has its own address; unknown paths load the app, which routes them.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

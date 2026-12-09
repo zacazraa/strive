@@ -9,10 +9,10 @@ interface DepthOption {
   image: string;
 }
 
-export const DESIRES: { id: Desire; label: string; description: string }[] = [
-  { id: "meaning", label: "Adventure", description: "Earn the experience." },
-  { id: "peace", label: "Peace", description: "Leave the noise behind." },
-  { id: "perspective", label: "Culture", description: "See life differently." },
+export const DESIRES: { id: Desire; label: string; description: string; image: string; question: string; note?: string }[] = [
+  { id: "meaning", label: "Adventure", description: "Hard-earned, remote, beautiful.", image: "/images/meaning.jpg", question: "How intense?" },
+  { id: "peace", label: "Peace", description: "Slow, quiet, restorative.", image: "/images/peace-choice.png", question: "What kind of peace?" },
+  { id: "perspective", label: "Culture", description: "Lived-in, historic, alive.", image: "/images/culture-choice.png", question: "Which side of culture?" },
 ];
 
 export const DEPTHS: Record<Desire, DepthOption[]> = {

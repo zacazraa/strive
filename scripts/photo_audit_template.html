@@ -1,0 +1,286 @@
+<title>STRIVE Photo Audit</title>
+<style>
+:root {
+  --paper: #f3f0e9;
+  --paper-deep: #e7e2d8;
+  --card: #ffffff;
+  --ink: #171713;
+  --ink-soft: #393832;
+  --muted: #757269;
+  --line: #cfcbc1;
+  --clay: #8a3f2e;
+  --tier-satellite: #a33a2f;
+  --tier-lead: #a1721f;
+  --tier-commons: #566b3f;
+  --tier-pinned: #445c76;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1c1a16;
+    --paper-deep: #262320;
+    --card: #262320;
+    --ink: #f3f0e9;
+    --ink-soft: #d8d3c8;
+    --muted: #9a9385;
+    --line: #423d35;
+    --clay: #d18567;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink-soft); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+.toolbar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--paper); border-bottom: 1px solid var(--line);
+  padding: 16px 20px; display: flex; flex-direction: column; gap: 14px;
+}
+.toolbar-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.title-block h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.title-block p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+.export { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; }
+.export button {
+  font-family: var(--sans); font-size: 12.5px; font-weight: 600; padding: 8px 14px;
+  border-radius: 7px; border: 1px solid var(--clay); background: var(--clay); color: #fff;
+  cursor: pointer; transition: opacity .15s;
+}
+.export button:hover { opacity: .85; }
+.export button:disabled { opacity: .4; cursor: default; }
+.flag-count { color: var(--ink); font-weight: 700; }
+
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper-deep); color: var(--ink-soft);
+  font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none; transition: transform .1s, box-shadow .15s;
+}
+.chip:hover { transform: translateY(-1px); }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.chip .n { font-family: var(--mono); font-weight: 400; color: var(--muted); }
+.chip[data-active="true"] { box-shadow: inset 0 0 0 2px var(--chip-color, var(--ink)); color: var(--ink); }
+.chip[data-tier="satellite"] { --chip-color: var(--tier-satellite); }
+.chip[data-tier="lead"] { --chip-color: var(--tier-lead); }
+.chip[data-tier="commons"] { --chip-color: var(--tier-commons); }
+.chip[data-tier="pinned"] { --chip-color: var(--tier-pinned); }
+.chip[data-tier="satellite"] .dot { background: var(--tier-satellite); }
+.chip[data-tier="lead"] .dot { background: var(--tier-lead); }
+.chip[data-tier="commons"] .dot { background: var(--tier-commons); }
+.chip[data-tier="pinned"] .dot { background: var(--tier-pinned); }
+.chip[data-tier="all"] .dot { background: var(--ink); }
+.chip[data-tier="flagged"] .dot { background: var(--clay); }
+.chip[data-tier="flagged"] { --chip-color: var(--clay); }
+
+.search {
+  flex: 1; min-width: 160px; max-width: 280px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 12.5px; font-family: var(--sans);
+}
+.search:focus { outline: 2px solid var(--clay); outline-offset: 1px; }
+.legend { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; padding: 18px 20px 60px; }
+
+.card {
+  position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; cursor: pointer; text-align: left; padding: 0; font-family: inherit; color: inherit;
+  transition: box-shadow .15s, transform .1s;
+}
+.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.card:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+
+.card-photo-wrap { position: relative; aspect-ratio: 4 / 3; background: var(--paper-deep); overflow: hidden; }
+.card-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .15s, opacity .15s; }
+.card[data-flagged="true"] .card-photo-wrap img { filter: grayscale(.55) brightness(.62); }
+
+.tier-stripe { position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+.tier-stripe[data-tier="satellite"] { background: var(--tier-satellite); }
+.tier-stripe[data-tier="lead"] { background: var(--tier-lead); }
+.tier-stripe[data-tier="commons"] { background: var(--tier-commons); }
+.tier-stripe[data-tier="pinned"] { background: var(--tier-pinned); }
+
+.tier-tag {
+  position: absolute; bottom: 7px; left: 7px; font-family: var(--mono); font-size: 9.5px;
+  letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: 5px; color: #fff;
+}
+.tier-tag[data-tier="satellite"] { background: rgba(163,58,47,.88); }
+.tier-tag[data-tier="lead"] { background: rgba(161,114,31,.88); }
+.tier-tag[data-tier="commons"] { background: rgba(86,107,63,.88); }
+.tier-tag[data-tier="pinned"] { background: rgba(68,92,118,.88); }
+
+.flag-badge {
+  position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--clay); color: #fff; display: none; align-items: center; justify-content: center;
+  font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,.3);
+}
+.card[data-flagged="true"] .flag-badge { display: flex; }
+
+.card-meta { padding: 9px 10px 11px; }
+.card-meta h3 { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+.card-meta .country { font-size: 11px; color: var(--muted); font-family: var(--mono); letter-spacing: .01em; }
+
+.empty-state { padding: 60px 20px; text-align: center; color: var(--muted); font-size: 13.5px; }
+
+.export-panel {
+  position: fixed; z-index: 30; right: 20px; bottom: 20px; max-width: 340px; background: var(--card);
+  border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.2); padding: 14px; display: none;
+}
+.export-panel[data-open="true"] { display: block; }
+.export-panel h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--ink); }
+.export-panel textarea {
+  width: 100%; height: 120px; font-family: var(--mono); font-size: 11px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--paper); color: var(--ink-soft); padding: 8px; resize: vertical;
+}
+.export-panel .close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; }
+</style>
+
+<div class="toolbar">
+  <div class="toolbar-top">
+    <div class="title-block">
+      <h1>Photo audit</h1>
+      <p><span id="totalCount">0</span> places &middot; sorted worst-tier-first &middot; click a card to flag it for a new photo</p>
+    </div>
+    <div class="export">
+      <span><span class="flag-count" id="flagCount">0</span> flagged</span>
+      <button id="copyBtn" disabled>Copy flagged list</button>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="chip" data-tier="all" data-active="true"><span class="dot"></span>All<span class="n" id="count-all">0</span></div>
+    <div class="chip" data-tier="satellite"><span class="dot"></span>Satellite<span class="n" id="count-satellite">0</span></div>
+    <div class="chip" data-tier="lead"><span class="dot"></span>Wikipedia lead<span class="n" id="count-lead">0</span></div>
+    <div class="chip" data-tier="commons"><span class="dot"></span>Commons match<span class="n" id="count-commons">0</span></div>
+    <div class="chip" data-tier="pinned"><span class="dot"></span>Curated<span class="n" id="count-pinned">0</span></div>
+    <div class="chip" data-tier="flagged"><span class="dot"></span>Flagged<span class="n" id="count-flagged">0</span></div>
+    <input class="search" id="search" type="text" placeholder="Search name or country…" />
+    <span class="legend" id="filterLegend"></span>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="empty-state" id="emptyState" style="display:none">No places match this filter.</div>
+
+<div class="export-panel" id="exportPanel">
+  <button class="close" id="closeExport" aria-label="Close">&times;</button>
+  <h4>Flagged places (<span id="exportCount">0</span>)</h4>
+  <textarea id="exportText" readonly></textarea>
+</div>
+
+<script id="audit-data" type="application/json">__AUDIT_DATA__</script>
+
+<script>
+const DATA = JSON.parse(document.getElementById('audit-data').textContent);
+const TIER_LABEL = { satellite: 'Satellite', lead: 'Wikipedia lead', commons: 'Commons match', pinned: 'Curated' };
+const STORE_KEY = 'strive-photo-audit-flags-v1';
+
+let flagged = new Set();
+try { flagged = new Set(JSON.parse(localStorage.getItem(STORE_KEY) || '[]')); } catch (e) {}
+
+let activeTier = 'all';
+let query = '';
+
+const grid = document.getElementById('grid');
+const emptyState = document.getElementById('emptyState');
+
+function persist() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify([...flagged])); } catch (e) {}
+}
+
+function updateCounts() {
+  const counts = { all: DATA.length, satellite: 0, lead: 0, commons: 0, pinned: 0 };
+  DATA.forEach((d) => { counts[d.tier] = (counts[d.tier] || 0) + 1; });
+  Object.keys(counts).forEach((k) => {
+    const el = document.getElementById('count-' + k);
+    if (el) el.textContent = counts[k];
+  });
+  document.getElementById('count-flagged').textContent = flagged.size;
+  document.getElementById('flagCount').textContent = flagged.size;
+  document.getElementById('totalCount').textContent = DATA.length;
+  document.getElementById('copyBtn').disabled = flagged.size === 0;
+}
+
+function matchesFilter(entry) {
+  if (activeTier === 'flagged' && !flagged.has(entry.id)) return false;
+  if (activeTier !== 'all' && activeTier !== 'flagged' && entry.tier !== activeTier) return false;
+  if (query) {
+    const hay = (entry.name + ' ' + entry.country).toLowerCase();
+    if (!hay.includes(query)) return false;
+  }
+  return true;
+}
+
+function cardHtml(entry) {
+  const isFlagged = flagged.has(entry.id);
+  return `
+    <button class="card" data-id="${entry.id}" data-flagged="${isFlagged}" aria-pressed="${isFlagged}">
+      <div class="card-photo-wrap">
+        <img src="${entry.src}" alt="" loading="lazy" onerror="this.style.opacity=0.15" />
+        <span class="tier-stripe" data-tier="${entry.tier}"></span>
+        <span class="tier-tag" data-tier="${entry.tier}">${TIER_LABEL[entry.tier]}</span>
+        <span class="flag-badge">&#9873;</span>
+      </div>
+      <div class="card-meta">
+        <h3>${entry.name}</h3>
+        <div class="country">${entry.country}</div>
+      </div>
+    </button>
+  `;
+}
+
+function render() {
+  const visible = DATA.filter(matchesFilter);
+  grid.innerHTML = visible.map(cardHtml).join('');
+  emptyState.style.display = visible.length ? 'none' : 'block';
+  document.getElementById('filterLegend').textContent =
+    visible.length === DATA.length ? '' : `Showing ${visible.length} of ${DATA.length}`;
+  updateCounts();
+}
+
+grid.addEventListener('click', (e) => {
+  const card = e.target.closest('.card');
+  if (!card) return;
+  const id = card.getAttribute('data-id');
+  if (flagged.has(id)) flagged.delete(id); else flagged.add(id);
+  persist();
+  const nowFlagged = flagged.has(id);
+  card.setAttribute('data-flagged', String(nowFlagged));
+  card.setAttribute('aria-pressed', String(nowFlagged));
+  updateCounts();
+  if (activeTier === 'flagged') render();
+});
+
+document.querySelectorAll('.chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    activeTier = chip.getAttribute('data-tier');
+    document.querySelectorAll('.chip').forEach((c) => c.setAttribute('data-active', String(c === chip)));
+    render();
+  });
+});
+
+document.getElementById('search').addEventListener('input', (e) => {
+  query = e.target.value.trim().toLowerCase();
+  render();
+});
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const names = DATA.filter((d) => flagged.has(d.id)).map((d) => `${d.name} (${d.country}) - ${d.tier}`);
+  const text = names.join('\n');
+  const panel = document.getElementById('exportPanel');
+  const textarea = document.getElementById('exportText');
+  textarea.value = text;
+  document.getElementById('exportCount').textContent = names.length;
+  panel.setAttribute('data-open', 'true');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+  textarea.focus();
+  textarea.select();
+});
+
+document.getElementById('closeExport').addEventListener('click', () => {
+  document.getElementById('exportPanel').removeAttribute('data-open');
+});
+
+render();
+</script>
