@@ -778,7 +778,7 @@ def main():
 
 
 def fail(errors):
-    print(f"REFUSING TO WRITE — {len(errors)} problem(s):")
+    print(f"REFUSING TO WRITE: {len(errors)} problem(s):")
     for error in errors:
         print("  -", error)
     raise SystemExit(1)

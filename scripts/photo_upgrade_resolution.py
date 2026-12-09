@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-fetch a valid, larger (1600px) thumbnail URL via the Commons API for
 every Hero photo URL still pointing at a 500px thumb. Direct URL string
-substitution doesn't work — Commons only serves a fixed whitelist of widths
+substitution doesn't work: Commons only serves a fixed whitelist of widths
 for direct thumb-path requests, so this must go through the API, which can
 generate (and cache) any width on demand.
 """

@@ -25,7 +25,7 @@ destinations.showGridLines = false;
 choices.showGridLines = false;
 
 destinations.mergeCells("A1:P1");
-destinations.getRange("A1").values = [["STRIVE KNOWLEDGE BASE — RESET"]];
+destinations.getRange("A1").values = [["STRIVE KNOWLEDGE BASE: RESET"]];
 destinations.mergeCells("A2:P2");
 destinations.getRange("A2").values = [["Italy is the first live collection. Published rows are the only destinations the website may recommend."]];
 

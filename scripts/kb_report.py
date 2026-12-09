@@ -128,9 +128,9 @@ def print_filter_intersections(evidence_rows):
                         gaps.append((0 if health == "EMPTY" else 1, path, label, health))
     print("\nPriority research gaps")
     if not gaps:
-        print("  None — every two-filter intersection has at least two Published places")
+        print("  None. Every two-filter intersection has at least two Published places")
     for _, path, label, health in sorted(gaps):
-        print(f"  {health}: {path} — {label}")
+        print(f"  {health}: {path}: {label}")
 
 
 def main():
@@ -219,10 +219,10 @@ def main():
         gap = max(0, MINIMUM_HEALTHY_PATH - published)
         lifecycle = lifecycle_by_path.get(path, "?")
         if lifecycle == "Live":
-            suffix = f" — needs {gap} more to remain Live" if gap else " — Live minimum met"
+            suffix = f", needs {gap} more to remain Live" if gap else ", Live minimum met"
         else:
-            suffix = " — inventory not required yet"
-        print(f"  {path}: {published} Published, {draft} Draft — {lifecycle}{suffix}")
+            suffix = ", inventory not required yet"
+        print(f"  {path}: {published} Published, {draft} Draft, {lifecycle}{suffix}")
     print("\nPublished countries")
     for country, count in sorted(country_counts.items()):
         print(f"  {country}: {count}")

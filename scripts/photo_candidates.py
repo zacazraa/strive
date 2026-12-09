@@ -5,7 +5,7 @@ subject match, composition, and quality instead of trusting automation alone.
 
 Sources: Wikimedia Commons (coordinate geosearch + text search) and Openverse
 (aggregates Flickr, Europeana, and other CC-licensed collections beyond
-Commons) — using two independent sources catches cases where Commons simply
+Commons). Using two independent sources catches cases where Commons simply
 has nothing good near a place but the wider web does.
 
 Usage: python3 scripts/photo_candidates.py <ids.json> > scripts/photo_candidates_data.json
@@ -21,7 +21,7 @@ import urllib.request
 ROOT_KB = "src/data/kb/destinations.json"
 UA = {"User-Agent": "offbeat-photo-review/1.0 (internal review tool)"}
 
-# Minimum native width to accept — below this, images read as soft/pixelated
+# Minimum native width to accept. Below this, images read as soft/pixelated
 # once displayed as a full-bleed hero card on modern (retina) screens.
 MIN_WIDTH = 1200
 
