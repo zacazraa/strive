@@ -2,7 +2,7 @@
 
 ## Direction
 
-A black, photography-led discovery experience. The photographs, the globe and the
+A black, photography-led discovery experience. The photographs and the
 researched facts carry the interface; nothing on screen is decoration. This system
 replaced the earlier chooser in December 2026, which had a scrolling country banner,
 animated film grain, 8 to 11px labels and a footer of placeholder links.
@@ -34,7 +34,7 @@ bookmarks work:
 | --- | --- |
 | `/` | Photo reel hero, then step 1: Adventure, Peace or Culture |
 | `/adventure` | Step 2: the two paths in that category |
-| `/adventure/extreme` | Step 3: departure airport, globe and travel range |
+| `/adventure/extreme` | Step 3: departure airport and travel range |
 | `/adventure/extreme/jfk/worldwide` | Results |
 | `/adventure/extreme/jfk/worldwide/<place-id>` | Place page |
 | `/saved` | Saved places (the shortlist) |
@@ -103,8 +103,8 @@ Every screen now follows the home page: a photograph, a few words, one action.
 
 - **Step 2** is two full-height halves, one per path, each with its name, one line and
   an outlined button. On phones they stack and pin.
-- **Step 3** sits over a full-screen photograph for the chosen path. The range rows and
-  the globe appear only after an airport is chosen.
+- **Step 3** sits over a full-screen photograph for the chosen path. The range rows
+  appear only after an airport is chosen.
 - **Results** open with a photo banner carrying the path, the count and the airport.
   Distance, filters and the column switch share one slim bar that stays at the top.
 - **Place** opens on its photograph at 70% of the window height with the name, country

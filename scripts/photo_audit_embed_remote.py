@@ -16,7 +16,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_PATH = os.path.join(ROOT, "scripts", "photo_audit_data.json")
-UA = {"User-Agent": "offbeat-photo-audit/1.0 (internal review tool)"}
+UA = {"User-Agent": "strive-photo-audit/1.0 (internal review tool)"}
 
 
 def download(url, timeout=15, retries=4):

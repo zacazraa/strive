@@ -16,7 +16,7 @@ function knowledgeBaseWorkbookWatcher(): Plugin {
   let rerunRequested = false;
 
   return {
-    name: "offbeat-knowledge-base-workbook-watcher",
+    name: "strive-knowledge-base-workbook-watcher",
     apply: "serve",
     configureServer(server) {
       const synchronize = async () => {

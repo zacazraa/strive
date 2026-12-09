@@ -15,7 +15,7 @@ import urllib.request
 
 from openpyxl import load_workbook
 
-UA = {"User-Agent": "offbeat-photo-review/1.0 (internal review tool)"}
+UA = {"User-Agent": "strive-photo-review/1.0 (internal review tool)"}
 PATTERN = re.compile(r"/wikipedia/commons/thumb/./../([^/]+)/\d+px-")
 
 

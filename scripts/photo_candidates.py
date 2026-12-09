@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 
 ROOT_KB = "src/data/kb/destinations.json"
-UA = {"User-Agent": "offbeat-photo-review/1.0 (internal review tool)"}
+UA = {"User-Agent": "strive-photo-review/1.0 (internal review tool)"}
 
 # Minimum native width to accept. Below this, images read as soft/pixelated
 # once displayed as a full-bleed hero card on modern (retina) screens.

@@ -6,6 +6,10 @@ A travel discovery app. Pick a mood (Adventure, Peace, or Culture), your home ai
 
 ![STRIVE home screen](docs/home.jpg)
 
+| Results | Place page |
+|---|---|
+| ![Results for a search from Raleigh-Durham](docs/results.jpg) | ![Place page for the Tongariro Alpine Crossing](docs/place.jpg) |
+
 ## Why I built it
 
 Travel sites rank whatever pays them. I wanted a short list I could trust, where every place has a source and a date it was last checked.
@@ -40,7 +44,7 @@ npm run app:test   # app tests only
 
 ## Stack
 
-React, TypeScript, Vite, and d3-geo. Python validates the workbook and generates the site data.
+React, TypeScript, Vite, and d3-geo. Python validates the workbook and generates the site data. Hosted on Vercel, which rebuilds the site on every push to `main`.
 
 [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md) covers the editorial workflow, [PRODUCT.md](PRODUCT.md) the product direction, and [DESIGN.md](DESIGN.md) the interface.
 

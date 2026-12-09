@@ -34,8 +34,7 @@ itinerary builder, booking service, or live flight tracker.
 - Culture: Culture & History
 - Culture: Nightlife
 
-Adventure and Peace may be researched worldwide. Culture & History and Nightlife are
-Europe-only. Category-specific publication gates, evidence requirements and refresh
+All six paths are researched worldwide. Category-specific publication gates, evidence requirements and refresh
 policy live in the workbook's `Research Standard` sheet.
 
 ## Core flow

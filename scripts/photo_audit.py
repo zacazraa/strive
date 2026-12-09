@@ -27,7 +27,7 @@ NOT_A_PHOTO = re.compile(
     re.IGNORECASE,
 )
 
-UA = {"User-Agent": "offbeat-photo-audit/1.0 (internal review tool)"}
+UA = {"User-Agent": "strive-photo-audit/1.0 (internal review tool)"}
 
 
 def fetch_json(url, timeout=12, retries=5):
