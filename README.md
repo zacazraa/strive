@@ -2,7 +2,7 @@
 
 A travel discovery app. Pick a mood (Adventure, Peace, or Culture), your home airport, and how far you will fly. It shows places worth the trip, drawn only from a list I checked by hand.
 
-**Live site: [zacazraa.github.io](https://zacazraa.github.io)**
+**Live site: [strive-travel.vercel.app](https://strive-travel.vercel.app)**
 
 ![STRIVE home screen](docs/home.jpg)
 
