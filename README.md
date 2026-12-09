@@ -10,10 +10,11 @@ Travel sites rank whatever pays them. I wanted a short list I could trust, where
 
 ## What is in it
 
-* 366 destinations across six category paths, each with sources and a verification date
-* An interactive globe that shows your flight range from any airport
+* 363 destinations across six category paths, each with sources and a verification date
+* One address per screen, so Back, refresh, and shared links all work
+* A saved places list kept in the browser, with no account
 * An Excel workbook as the single source of truth. Save the file and the site rebuilds. A malformed row stops the build.
-* 33 app tests and 22 data contract tests
+* 37 app tests and 22 data contract tests
 
 ## How to run it
 

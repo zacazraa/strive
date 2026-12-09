@@ -1,4 +1,4 @@
-# STRIVE — Product Direction
+# STRIVE: Product Direction
 
 ## Goal
 
@@ -27,12 +27,12 @@ itinerary builder, booking service, or live flight tracker.
 
 ## Current experience paths
 
-- Adventure — Extreme
-- Adventure — Standard
-- Peace — Hidden Gems
-- Peace — Established
-- Culture — Culture & History
-- Culture — Nightlife
+- Adventure: Extreme
+- Adventure: Standard
+- Peace: Hidden Gems
+- Peace: Established
+- Culture: Culture & History
+- Culture: Nightlife
 
 Adventure and Peace may be researched worldwide. Culture & History and Nightlife are
 Europe-only. Category-specific publication gates, evidence requirements and refresh
